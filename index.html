@@ -148,6 +148,11 @@
     h1.page{font-size:31px}
     .searchbox{display:none}
   }
+
+  ol.steps{margin:14px 0 18px;padding-left:22px;color:var(--text,inherit)}
+  ol.steps li{margin:6px 0;line-height:1.55}
+  .verb.patch{background:#fef3c7;color:#92400e}
+  .verb.delete{background:#fee2e2;color:#991b1b}
 </style>
 </head>
 <body>
@@ -164,8 +169,10 @@
     <div class="grp">
       <div class="grp-h">Get started</div>
       <a href="#intro" class="on">Introduction</a>
+      <a href="#quickstart">Quickstart</a>
       <a href="#auth">Authentication</a>
       <a href="#base">Base URLs</a>
+      <a href="#sandbox">Sandbox &amp; production</a>
       <a href="#responses">Response format</a>
     </div>
     <div class="grp">
@@ -176,6 +183,7 @@
     <div class="grp">
       <div class="grp-h">Identity</div>
       <a href="#nin"><span class="verb post">POST</span> Verify NIN</a>
+      <a href="#nin-slip"><span class="verb post">POST</span> NIN slip</a>
       <a href="#bvn"><span class="verb post">POST</span> Verify BVN</a>
       <a href="#tin"><span class="verb post">POST</span> Verify TIN</a>
       <a href="#account"><span class="verb post">POST</span> Verify account</a>
@@ -186,9 +194,38 @@
       <a href="#cac"><span class="verb post">POST</span> CAC search</a>
     </div>
     <div class="grp">
+      <div class="grp-h">Biometrics</div>
+      <a href="#face"><span class="verb post">POST</span> Face verification</a>
+    </div>
+    <div class="grp">
+      <div class="grp-h">Documents</div>
+      <a href="#documents">Document verification</a>
+    </div>
+    <div class="grp">
+      <div class="grp-h">Communications</div>
+      <a href="#otp"><span class="verb post">POST</span> SMS one-time codes</a>
+      <a href="#messaging">Bulk SMS</a>
+    </div>
+    <div class="grp">
+      <div class="grp-h">Webhooks</div>
+      <a href="#webhooks">Introduction</a>
+      <a href="#webhook-events">Events and payloads</a>
+      <a href="#webhook-security">Verify the signature</a>
+      <a href="#webhook-retries">Retries and logs</a>
+      <a href="#webhook-api">Manage endpoints</a>
+    </div>
+    <div class="grp">
+      <div class="grp-h">Wallet &amp; billing</div>
+      <a href="#wallet">Wallet and pricing</a>
+    </div>
+    <div class="grp">
       <div class="grp-h">Batch &amp; reference</div>
       <a href="#bulk"><span class="verb post">POST</span> Bulk lookups</a>
       <a href="#banks"><span class="verb get">GET</span> Supported banks</a>
+    </div>
+    <div class="grp">
+      <div class="grp-h">Resources</div>
+      <a href="#faq">FAQ &amp; support</a>
     </div>
   </nav>
 
@@ -204,6 +241,66 @@
       </div>
     </section>
 
+    <section id="quickstart">
+      <h2>Quickstart</h2>
+      <p class="m">From sign-up to your first verified identity in about five minutes.</p>
+      <ol class="steps">
+        <li><strong>Create an account</strong> at <a href="https://app.triimo.com">app.triimo.com</a> and verify your email and business.</li>
+        <li><strong>Create an API key.</strong> In the dashboard open the integrations page. You get a <code>sandbox_…</code> key and a <code>live_…</code> key. Keep both private.</li>
+        <li><strong>Make your first sandbox request</strong> (right). Sandbox NIN requests cost nothing and return a made-up person.</li>
+        <li><strong>Read the response.</strong> Every call returns <code>success</code> and <code>message</code>, plus <code>data</code> on success. A failure also carries <code>error.code</code> and <code>error.retryable</code>.</li>
+        <li><strong>Fund your wallet.</strong> Live requests are charged from your prepaid wallet. Top up in the dashboard with Paystack.</li>
+        <li><strong>Go live.</strong> Switch your integration to live mode, use the <code>live_…</code> key and the production base URL. Nothing else changes.</li>
+      </ol>
+      <div class="cols">
+        <div>
+
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>cURL</button><button class="tab" data-tab>Node.js</button><button class="tab" data-tab>PHP</button><button class="tab" data-tab>Python</button><button class="tab" data-tab>Java</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>curl -X POST https://sandbox.triimo.com/api/v1/kyc/nin \
+  -H &quot;x-api-key: sandbox_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;nin&quot;: &quot;12345678901&quot; }&#x27;</code></pre></div><div data-pane hidden><pre><code>const res = await fetch(&quot;https://sandbox.triimo.com/api/v1/kyc/nin&quot;, {
+  method: &quot;POST&quot;,
+  headers: { &quot;x-api-key&quot;: process.env.TRIIMO_KEY, &quot;Content-Type&quot;: &quot;application/json&quot; },
+  body: JSON.stringify({ nin: &quot;12345678901&quot; }),
+});
+const body = await res.json();
+if (!body.success) throw new Error(body.error?.code ?? body.message);
+console.log(body.data[0].data.firstname);</code></pre></div><div data-pane hidden><pre><code>&lt;?php
+$ch = curl_init(&quot;https://sandbox.triimo.com/api/v1/kyc/nin&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_POST =&gt; true,
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_HTTPHEADER =&gt; [&quot;x-api-key: &quot; . getenv(&quot;TRIIMO_KEY&quot;), &quot;Content-Type: application/json&quot;],
+  CURLOPT_POSTFIELDS =&gt; json_encode([&quot;nin&quot; =&gt; &quot;12345678901&quot;]),
+]);
+$body = json_decode(curl_exec($ch), true);
+if (!$body[&quot;success&quot;]) { throw new Exception($body[&quot;error&quot;][&quot;code&quot;] ?? $body[&quot;message&quot;]); }
+echo $body[&quot;data&quot;][0][&quot;data&quot;][&quot;firstname&quot;];</code></pre></div><div data-pane hidden><pre><code>import os, requests
+
+r = requests.post(
+    &quot;https://sandbox.triimo.com/api/v1/kyc/nin&quot;,
+    headers={&quot;x-api-key&quot;: os.environ[&quot;TRIIMO_KEY&quot;]},
+    json={&quot;nin&quot;: &quot;12345678901&quot;},
+    timeout=30,
+)
+body = r.json()
+if not body[&quot;success&quot;]:
+    raise RuntimeError(body.get(&quot;error&quot;, {}).get(&quot;code&quot;, body[&quot;message&quot;]))
+print(body[&quot;data&quot;][0][&quot;data&quot;][&quot;firstname&quot;])</code></pre></div><div data-pane hidden><pre><code>HttpClient client = HttpClient.newHttpClient();
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create(&quot;https://sandbox.triimo.com/api/v1/kyc/nin&quot;))
+    .header(&quot;x-api-key&quot;, System.getenv(&quot;TRIIMO_KEY&quot;))
+    .header(&quot;Content-Type&quot;, &quot;application/json&quot;)
+    .POST(HttpRequest.BodyPublishers.ofString(&quot;{\&quot;nin\&quot;:\&quot;12345678901\&quot;}&quot;))
+    .build();
+HttpResponse&lt;String&gt; response = client.send(request, HttpResponse.BodyHandlers.ofString());
+System.out.println(response.body());</code></pre></div></div>
+        </div>
+      </div>
+    </section>
+
     <section id="auth">
       <h2>Authentication</h2>
       <p class="m">Authenticate every request with your secret API key in the <code>x-api-key</code> header. Keys are prefixed by environment — <code>live_…</code> for production and <code>sandbox_…</code> for testing. Never expose a key in client-side code.</p>
@@ -214,7 +311,7 @@
             <tr><td><code>x-api-key</code> <span class="req">required</span></td><td><span class="ty">live_… or sandbox_…</span></td></tr>
             <tr><td><code>Content-Type</code></td><td><span class="ty">application/json</span></td></tr>
           </table></div>
-          <div class="note"><span class="ic">!</span><p>Sandbox keys return realistic fixtures and are never billed. Switch to a <code>live_</code> key and the same request hits the real NIBSS / NIMC sources.</p></div>
+          <div class="note"><span class="ic">!</span><p>Use a <code>sandbox_…</code> key to test the NIN endpoints without charge (see <a href="#sandbox">Sandbox &amp; production</a>). A <code>live_…</code> key calls the real sources and is billed.</p></div>
         </div>
         <div class="code">
           <div class="panel">
@@ -232,9 +329,30 @@
       <h2>Base URLs</h2>
       <div class="tscroll"><table>
         <tr><th>Environment</th><th>Base URL</th><th>Keys</th></tr>
-        <tr><td>Production</td><td><code>https://api.triimo.com/api/v1</code></td><td><span class="ty">live_…</span></td></tr>
+        <tr><td>Production</td><td><code>https://api.triimo.com/api/v1</code> (endpoint paths in this reference already include <code>/api/v1</code>; use the host <code>https://api.triimo.com</code> with them)</td><td><span class="ty">live_…</span></td></tr>
         <tr><td>Sandbox</td><td><code>https://sandbox.triimo.com/api/v1</code></td><td><span class="ty">sandbox_…</span></td></tr>
       </table></div>
+    </section>
+
+    <section id="sandbox">
+      <h2>Sandbox &amp; production</h2>
+      <p class="m">Each integration is in either <strong>sandbox</strong> or <strong>live</strong> mode. Only the key that matches the current mode is accepted; the other key answers <code>401</code>. Switch modes in the dashboard.</p>
+      <div class="cols">
+        <div>
+          <h3>Sandbox behaviour</h3>
+          <p class="m" style="font-size:14px">With a <code>sandbox_…</code> key, the NIN endpoints (<code>/kyc/nin</code>, <code>/kyc/nin-full</code>, <code>/kyc/nin-slip</code>) return a fixed, made-up person. They call no real source, charge nothing and return a placeholder photo. The response carries the header <code>Triimo-Environment: sandbox</code>.</p>
+          <p class="m" style="font-size:14px">Use these test numbers to trigger errors:</p>
+<div class="tscroll"><table><tr><th>NIN</th><th>Type</th><th>Result</th></tr><tr><td><code>any 11 digits</code></td><td><span class="ty">string</span></td><td>Returns the made-up person.</td></tr><tr><td><code>ending in <code>404</code></code></td><td><span class="ty">string</span></td><td><code>404 RECORD_NOT_FOUND</code></td></tr><tr><td><code>ending in <code>503</code></code></td><td><span class="ty">string</span></td><td><code>503 PROVIDER_UNAVAILABLE</code> (retryable)</td></tr><tr><td><code>not 11 digits</code></td><td><span class="ty">string</span></td><td><code>400 INVALID_INPUT</code></td></tr></table></div><div class="note"><span class="ic">!</span><p>Other endpoints (BVN, TIN, accounts, CAC, face verification, messaging) are not simulated yet. Use them only with a live key and a funded wallet.</p></div>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><span class="ptitle">Sandbox request</span><button class="copy" data-c>Copy</button></div><pre><code>curl -X POST https://sandbox.triimo.com/api/v1/kyc/nin \
+  -H &quot;x-api-key: sandbox_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;nin&quot;: &quot;12345678404&quot; }&#x27;
+
+# 404 RECORD_NOT_FOUND</code></pre></div>
+        </div>
+      </div>
     </section>
 
     <section id="responses">
@@ -335,17 +453,23 @@
             <div data-pane><div class="statusline"><span class="sc ok">200 OK</span><span style="color:#8a8aa0">Verified</span></div><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">true</span>,
   <span class="tk">"message"</span>: <span class="ts">"NIN lookup completed successfully"</span>,
-  <span class="tk">"data"</span>: {
-    <span class="tk">"firstname"</span>: <span class="ts">"CHINWE"</span>,
-    <span class="tk">"middlename"</span>: <span class="ts">"ADAEZE"</span>,
-    <span class="tk">"surname"</span>: <span class="ts">"OKAFOR"</span>,
-    <span class="tk">"gender"</span>: <span class="ts">"f"</span>,
-    <span class="tk">"birthdate"</span>: <span class="ts">"18-06-1992"</span>,
-    <span class="tk">"telephoneno"</span>: <span class="ts">"08031234567"</span>,
-    <span class="tk">"residence_address"</span>: <span class="ts">"14 BROAD STREET, LAGOS ISLAND"</span>,
-    <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
-    <span class="tk">"photo"</span>: <span class="ts">"data:image/jpeg;base64,/9j/4AAQSk…"</span>
-  }
+  <span class="tk">"data"</span>: [
+    {
+      <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
+      <span class="tk">"message"</span>: <span class="ts">"NIN lookup completed successfully"</span>,
+      <span class="tk">"data"</span>: {
+        <span class="tk">"firstname"</span>: <span class="ts">"CHINWE"</span>,
+        <span class="tk">"middlename"</span>: <span class="ts">"ADAEZE"</span>,
+        <span class="tk">"surname"</span>: <span class="ts">"OKAFOR"</span>,
+        <span class="tk">"gender"</span>: <span class="ts">"f"</span>,
+        <span class="tk">"birthdate"</span>: <span class="ts">"18-06-1992"</span>,
+        <span class="tk">"telephoneno"</span>: <span class="ts">"08031234567"</span>,
+        <span class="tk">"residence_address"</span>: <span class="ts">"14 BROAD STREET, LAGOS ISLAND"</span>,
+        <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
+        <span class="tk">"photo"</span>: <span class="ts">"data:image/jpeg;base64,/9j/4AAQSk…"</span>
+      }
+    }
+  ]
 }</code></pre></div>
             <div data-pane hidden><div class="statusline"><span class="sc cl">400 Bad Request</span><span style="color:#8a8aa0">INVALID_INPUT</span></div><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">false</span>,
@@ -370,6 +494,53 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="nin-slip">
+      <h2>NIN slip</h2>
+      <p class="m">Look up a NIN and receive a printable one-page <strong>PDF slip</strong> with the person's photo and details. Billed once, at the slip price, in place of the plain NIN price. A failed lookup follows the normal failed-NIN rule.</p>
+<div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/kyc/nin-slip</span></div>      <div class="cols">
+        <div>
+          <h3>Body parameters</h3>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>nin</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The 11-digit NIN.</td></tr></table></div>
+          <h3>Returns</h3>
+          <p class="m" style="font-size:14px"><code>data.data</code> is the same record as <a href="#nin">Verify NIN</a> (photo included). <code>data.slip.base64</code> is the PDF; decode it and save or print it. <code>data.lookupId</code> lets you download the slip again later at no charge.</p>
+<div class="note"><span class="ic">!</span><p>The slip is generated by Triimo from the lookup result. It is not an official document issued by NIMC.</p></div>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>cURL</button><button class="tab" data-tab>Node.js</button><button class="tab" data-tab>PHP</button><button class="tab" data-tab>Python</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>curl -X POST https://api.triimo.com/api/v1/kyc/nin-slip \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;nin&quot;: &quot;12345678901&quot; }&#x27; &gt; slip.json</code></pre></div><div data-pane hidden><pre><code>const body = await (await fetch(&quot;https://api.triimo.com/api/v1/kyc/nin-slip&quot;, {
+  method: &quot;POST&quot;,
+  headers: { &quot;x-api-key&quot;: process.env.TRIIMO_KEY, &quot;Content-Type&quot;: &quot;application/json&quot; },
+  body: JSON.stringify({ nin: &quot;12345678901&quot; }),
+})).json();
+require(&quot;fs&quot;).writeFileSync(body.data.slip.filename, Buffer.from(body.data.slip.base64, &quot;base64&quot;));</code></pre></div><div data-pane hidden><pre><code>&lt;?php
+// $body = decoded JSON response of POST /kyc/nin-slip
+file_put_contents($body[&quot;data&quot;][&quot;slip&quot;][&quot;filename&quot;], base64_decode($body[&quot;data&quot;][&quot;slip&quot;][&quot;base64&quot;]));</code></pre></div><div data-pane hidden><pre><code>import base64
+# body = response.json() of POST /kyc/nin-slip
+slip = body[&quot;data&quot;][&quot;slip&quot;]
+open(slip[&quot;filename&quot;], &quot;wb&quot;).write(base64.b64decode(slip[&quot;base64&quot;]))</code></pre></div></div><div class="panel"><div class="panel-h"><span class="ptitle">200 OK</span><button class="copy" data-c>Copy</button></div><pre><code>{
+  <span class="tk">"success"</span>: <span class="tbo">true</span>,
+  <span class="tk">"message"</span>: <span class="ts">"NIN slip generated successfully"</span>,
+  <span class="tk">"data"</span>: {
+    <span class="tk">"lookupId"</span>: <span class="ts">"01M8…"</span>,
+    <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
+    <span class="tk">"data"</span>: { <span class="tnull">/* NIN record, as in Verify NIN */</span> },
+    <span class="tk">"slip"</span>: {
+      <span class="tk">"filename"</span>: <span class="ts">"nin-slip-1234-01M8….pdf"</span>,
+      <span class="tk">"contentType"</span>: <span class="ts">"application/pdf"</span>,
+      <span class="tk">"base64"</span>: <span class="ts">"JVBERi0xLjQK…"</span>
+    }
+  }
+}</code></pre></div>
+        </div>
+      </div>
+      <h3 style="margin-top:28px">Download a slip again</h3>
+      <p class="m">Returns the PDF of an earlier slip lookup. No charge.</p>
+<div class="endpoint-line"><span class="verb get">GET</span><span class="path">/api/v1/kyc/nin-slip/{lookupId}</span></div>
+      <p class="m" style="font-size:14px">Responds with <code>application/pdf</code> (<code>404</code> if the lookup is not yours or did not succeed).</p>
     </section>
 
     <section id="bvn">
@@ -556,6 +727,328 @@
       </div>
     </section>
 
+    <section id="face">
+      <h2>Face verification</h2>
+      <p class="m">Confirm that a <strong>live person</strong> matches the photo on their <strong>NIN record</strong>. You send the NIN, Triimo returns a one-time link, the person opens it on their phone and takes a selfie, and you get a decision.</p>
+      <ol class="steps">
+        <li><code>POST /face-verifications</code> with the person's NIN. Triimo looks the NIN up first, so a wrong NIN fails here, before any selfie.</li>
+        <li>Send the returned <code>url</code> to the person (SMS, email or in your app). It is single-use.</li>
+        <li>They complete the liveness check at the highest level (camera, sound and light).</li>
+        <li>If liveness passes, their selfie is compared with the NIN photo automatically. The <code>decision</code> is <code>accepted</code> (same person) or <code>rejected</code>.</li>
+        <li>Get the result by webhook (<a href="#webhook-events"><code>face.verification.completed</code></a>) or by polling <code>GET /face-verifications/{id}</code>.</li>
+      </ol>
+<div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/face-verifications</span></div>      <div class="cols">
+        <div>
+          <h3>Body parameters</h3>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>nin</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The person's 11-digit NIN. Looked up and billed at the normal NIN price.</td></tr><tr><td><code>reference</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>Your own label for this person (max 100 characters).</td></tr><tr><td><code>consent</code> <span class="req">required</span></td><td><span class="ty">boolean</span></td><td>Must be <code>true</code>: the person agreed to the use of their facial biometric data.</td></tr></table></div>
+          <h3>Result fields</h3>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>status</code></td><td><span class="ty">string</span></td><td><code>pending</code> until the person finishes, then <code>completed</code>.</td></tr><tr><td><code>verdict</code></td><td><span class="ty">string</span></td><td>The liveness result: <code>pass</code>, <code>partial</code>, <code>fail</code> or <code>inconclusive</code>.</td></tr><tr><td><code>match</code></td><td><span class="ty">string</span></td><td><code>pending</code>, <code>matched</code>, <code>not_matched</code>, <code>unavailable</code> (a photo had no clear face) or <code>skipped</code> (liveness did not pass).</td></tr><tr><td><code>decision</code></td><td><span class="ty">string</span></td><td>Empty until decided, then <code>accepted</code> or <code>rejected</code>. Accepted requires liveness <code>pass</code> and a match.</td></tr><tr><td><code>maskedNin</code></td><td><span class="ty">string</span></td><td>The NIN with only its last four digits visible.</td></tr></table></div><div class="note"><span class="ic">!</span><p>The level is always <strong>high</strong> and cannot be changed. You receive a decision only; the selfie and NIN photo are not sent to you.</p></div>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>cURL</button><button class="tab" data-tab>Node.js</button><button class="tab" data-tab>Python</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>curl -X POST https://api.triimo.com/api/v1/face-verifications \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;nin&quot;: &quot;12345678901&quot;, &quot;reference&quot;: &quot;customer-4821&quot;, &quot;consent&quot;: true }&#x27;</code></pre></div><div data-pane hidden><pre><code>const res = await fetch(&quot;https://api.triimo.com/api/v1/face-verifications&quot;, {
+  method: &quot;POST&quot;,
+  headers: { &quot;x-api-key&quot;: process.env.TRIIMO_KEY, &quot;Content-Type&quot;: &quot;application/json&quot; },
+  body: JSON.stringify({ nin: &quot;12345678901&quot;, reference: &quot;customer-4821&quot;, consent: true }),
+});
+const { data } = await res.json();
+// Send data.url to the customer; keep data.verification.id to find the result.</code></pre></div><div data-pane hidden><pre><code>r = requests.post(&quot;https://api.triimo.com/api/v1/face-verifications&quot;,
+    headers={&quot;x-api-key&quot;: os.environ[&quot;TRIIMO_KEY&quot;]},
+    json={&quot;nin&quot;: &quot;12345678901&quot;, &quot;reference&quot;: &quot;customer-4821&quot;, &quot;consent&quot;: True}, timeout=30)
+data = r.json()[&quot;data&quot;]
+# Send data[&quot;url&quot;] to the customer; keep data[&quot;verification&quot;][&quot;id&quot;].</code></pre></div></div><div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>201 Created</button><button class="tab" data-tab>Result: accepted</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>{
+  <span class="tk">"success"</span>: <span class="tbo">true</span>,
+  <span class="tk">"data"</span>: {
+    <span class="tk">"verification"</span>: {
+      <span class="tk">"id"</span>: <span class="ts">"01M8WVZH3JTB7E6YP02WP3PFK6"</span>,
+      <span class="tk">"reference"</span>: <span class="ts">"customer-4821"</span>,
+      <span class="tk">"tier"</span>: <span class="ts">"high"</span>,
+      <span class="tk">"status"</span>: <span class="ts">"pending"</span>,
+      <span class="tk">"maskedNin"</span>: <span class="ts">"*******8901"</span>,
+      <span class="tk">"match"</span>: <span class="ts">"pending"</span>
+    },
+    <span class="tk">"url"</span>: <span class="ts">"https://soliton.id/v/…"</span>
+  }
+}</code></pre></div><div data-pane hidden><pre><code>{
+  <span class="tk">"success"</span>: <span class="tbo">true</span>,
+  <span class="tk">"data"</span>: {
+    <span class="tk">"id"</span>: <span class="ts">"01M8WVZH3JTB7E6YP02WP3PFK6"</span>,
+    <span class="tk">"status"</span>: <span class="ts">"completed"</span>,
+    <span class="tk">"verdict"</span>: <span class="ts">"pass"</span>,
+    <span class="tk">"match"</span>: <span class="ts">"matched"</span>,
+    <span class="tk">"decision"</span>: <span class="ts">"accepted"</span>
+  }
+}</code></pre></div></div>
+        </div>
+      </div>
+      <h3 style="margin-top:28px">Get a verification</h3>
+<div class="endpoint-line"><span class="verb get">GET</span><span class="path">/api/v1/face-verifications/{id}</span></div>
+      <p class="m" style="font-size:14px">Returns the current state. <code>GET /api/v1/face-verifications</code> lists your most recent 50.</p>
+    </section>
+
+    <section id="documents">
+      <h2>Document verification</h2>
+      <div class="note"><span class="ic">!</span><p><strong>Coming soon.</strong> Reading and validating photos of driver's licences, passports and voter's cards is not available yet, so there are no endpoints to call. Until it launches, use <a href="#face">Face verification</a> with a NIN. This page will list the endpoints, fields and prices when it ships.</p></div>
+    </section>
+
+    <section id="otp">
+      <h2>SMS one-time codes</h2>
+      <p class="m">Send a one-time code to a phone number by SMS and check what the person types back. Charged at the SMS price per message sent.</p>
+<div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/otp/send</span></div>      <div class="cols">
+        <div>
+          <h3>Body parameters</h3>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>phoneNumber</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>E.164 format, for example <code>+2348031234567</code>.</td></tr><tr><td><code>recipientName</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>Used in the message template.</td></tr><tr><td><code>length</code> <span class="req">required</span></td><td><span class="ty">integer</span></td><td>Code length: <code>6</code> or <code>8</code>.</td></tr><tr><td><code>type</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td><code>numeric</code>, <code>alphabets</code> or <code>alphanumeric</code>.</td></tr><tr><td><code>expiry</code> <span class="req">required</span></td><td><span class="ty">integer</span></td><td>Minutes the code is valid: <code>5</code>, <code>10</code> or <code>15</code>.</td></tr><tr><td><code>messageTemplate</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The SMS text. Put <code>{code}</code> where the code goes.</td></tr></table></div>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>cURL</button><button class="tab" data-tab>Node.js</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>curl -X POST https://api.triimo.com/api/v1/otp/send \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;phoneNumber&quot;: &quot;+2348031234567&quot;,
+    &quot;recipientName&quot;: &quot;Ada&quot;,
+    &quot;length&quot;: 6,
+    &quot;type&quot;: &quot;numeric&quot;,
+    &quot;expiry&quot;: 10,
+    &quot;messageTemplate&quot;: &quot;Hi, your code is {code}&quot;
+  }&#x27;</code></pre></div><div data-pane hidden><pre><code>await fetch(&quot;https://api.triimo.com/api/v1/otp/send&quot;, {
+  method: &quot;POST&quot;,
+  headers: { &quot;x-api-key&quot;: process.env.TRIIMO_KEY, &quot;Content-Type&quot;: &quot;application/json&quot; },
+  body: JSON.stringify({
+    phoneNumber: &quot;+2348031234567&quot;, recipientName: &quot;Ada&quot;,
+    length: 6, type: &quot;numeric&quot;, expiry: 10,
+    messageTemplate: &quot;Hi, your code is {code}&quot;,
+  }),
+});</code></pre></div></div><div class="panel"><div class="panel-h"><span class="ptitle">200 OK</span><button class="copy" data-c>Copy</button></div><pre><code>{
+  <span class="tk">"success"</span>: <span class="tbo">true</span>,
+  <span class="tk">"data"</span>: { <span class="tk">"message"</span>: <span class="ts">"OTP sent"</span>, <span class="tk">"expiresAt"</span>: <span class="ts">"2026-12-03T10:20:00Z"</span> }
+}</code></pre></div>
+        </div>
+      </div>
+      <h3 style="margin-top:28px">Verify the code</h3>
+<div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/otp/verify</span></div>      <div class="cols">
+        <div>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>phoneNumber</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The same number the code was sent to.</td></tr><tr><td><code>code</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The code the person entered (6 to 8 characters).</td></tr></table></div>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><span class="ptitle">Request</span><button class="copy" data-c>Copy</button></div><pre><code>curl -X POST https://api.triimo.com/api/v1/otp/verify \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;phoneNumber&quot;: &quot;+2348031234567&quot;, &quot;code&quot;: &quot;483920&quot; }&#x27;
+
+# 200: { &quot;success&quot;: true, &quot;data&quot;: { &quot;valid&quot;: true, &quot;message&quot;: &quot;...&quot; } }</code></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="messaging">
+      <h2>Bulk SMS</h2>
+      <p class="m">Send one message to a whole contact group. This is a three-step flow: create a campaign, add a message, send it. Delivery results arrive by webhook (<a href="#webhook-events"><code>sms.delivered</code> and <code>sms.failed</code></a>).</p>
+<div class="note"><span class="ic">!</span><p>There is no single-recipient "send now" endpoint yet. For one person, use <a href="#otp">SMS one-time codes</a> or a contact group of one.</p></div>      <div class="cols">
+        <div>
+          <div class="tscroll"><table>
+            <tr><th>Step</th><th>Request</th></tr>
+            <tr><td>1. Create a campaign</td><td><code>POST /api/v1/campaigns</code> with <code>name</code>, <code>campaignType</code> (<code>sms</code>) and <code>contactGroups</code> (group ids)</td></tr>
+            <tr><td>2. Add the message</td><td><code>POST /api/v1/messages</code> with <code>campaignId</code>, <code>title</code>, <code>content</code></td></tr>
+            <tr><td>3. Send</td><td><code>POST /api/v1/messages/{id}/send</code></td></tr>
+            <tr><td>Check delivery</td><td><code>GET /api/v1/messages/{id}/delivery-status</code> or <code>/receipts</code></td></tr>
+          </table></div>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><span class="ptitle">Example</span><button class="copy" data-c>Copy</button></div><pre><code># 1. campaign
+curl -X POST https://api.triimo.com/api/v1/campaigns \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;name&quot;: &quot;Dec promo&quot;, &quot;campaignType&quot;: &quot;sms&quot;, &quot;contactGroups&quot;: [&quot;GROUP_ID&quot;] }&#x27;
+
+# 2. message
+curl -X POST https://api.triimo.com/api/v1/messages \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;campaignId&quot;: &quot;CAMPAIGN_ID&quot;, &quot;title&quot;: &quot;Promo&quot;, &quot;content&quot;: &quot;20% off this week&quot; }&#x27;
+
+# 3. send
+curl -X POST https://api.triimo.com/api/v1/messages/MESSAGE_ID/send \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot;</code></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="webhooks">
+      <h2>Webhooks</h2>
+      <p class="m">Instead of polling, let Triimo call <strong>your server</strong> when something you started finishes: a lookup, a face verification, an SMS delivery or a wallet top-up. Each event is an HTTPS <code>POST</code> with a JSON body and a signature you can verify.</p>
+      <ol class="steps">
+        <li>Register an HTTPS endpoint (<a href="#webhook-api">see below</a>). You receive a signing <strong>secret</strong>, shown once.</li>
+        <li>Choose the events you want, or leave the list empty for all of them.</li>
+        <li>On each request: verify the <a href="#webhook-security">signature</a>, return <code>2xx</code> quickly, then do your work.</li>
+        <li>Make processing idempotent: use the event <code>id</code> to ignore repeats.</li>
+      </ol>
+<div class="note"><span class="ic">!</span><p>Endpoints must be <code>https</code> addresses that resolve to the public internet. Private, loopback and link-local addresses are refused, and redirects are not followed.</p></div>
+    </section>
+
+    <section id="webhook-events">
+      <h2>Event types and payloads</h2>
+      <p class="m">Every delivery has the same envelope: <code>id</code> (unique per event), <code>type</code>, <code>createdAt</code> and <code>data</code>. Photos and signatures are never pushed to you; fetch the lookup instead.</p>
+<div class="tscroll"><table><tr><th>Event</th><th>Kind</th><th>When</th></tr><tr><td><code>kyc.lookup.completed</code></td><td><span class="ty">event</span></td><td>A lookup (NIN, BVN, TIN, account, CAC) succeeded. <code>data</code> holds the record without images.</td></tr><tr><td><code>kyc.lookup.failed</code></td><td><span class="ty">event</span></td><td>A lookup failed. <code>data.errorMessage</code> says why.</td></tr><tr><td><code>face.verification.completed</code></td><td><span class="ty">event</span></td><td>A face verification reached a decision (<code>accepted</code> or <code>rejected</code>).</td></tr><tr><td><code>sms.delivered</code></td><td><span class="ty">event</span></td><td>A message reached the handset.</td></tr><tr><td><code>sms.failed</code></td><td><span class="ty">event</span></td><td>A message could not be delivered.</td></tr><tr><td><code>wallet.funded</code></td><td><span class="ty">event</span></td><td>A top-up was credited to your wallet.</td></tr><tr><td><code>webhook.test</code></td><td><span class="ty">event</span></td><td>Sent when you press "send test". Not subscribable.</td></tr></table></div>
+      <div class="cols" style="margin-top:20px"><div>
+        <h3>Request headers</h3>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>Triimo-Signature</code></td><td><span class="ty">string</span></td><td><code>t=&lt;unix time&gt;,v1=&lt;hex hmac&gt;</code>. See <a href="#webhook-security">Verify the signature</a>.</td></tr><tr><td><code>Triimo-Event</code></td><td><span class="ty">string</span></td><td>The event type.</td></tr><tr><td><code>Triimo-Event-Id</code></td><td><span class="ty">string</span></td><td>The same <code>id</code> as in the body. Use it to ignore repeats.</td></tr><tr><td><code>Triimo-Delivery</code></td><td><span class="ty">string</span></td><td>Identifies the delivery; quote it when asking support.</td></tr></table></div></div><div class="code"><div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>face.verification.completed</button><button class="tab" data-tab>kyc.lookup.completed</button><button class="tab" data-tab>sms.failed</button><button class="tab" data-tab>wallet.funded</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>{
+  &quot;id&quot;: &quot;evt_01M8…&quot;,
+  &quot;type&quot;: &quot;face.verification.completed&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-03T10:15:00Z&quot;,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;01M8WVZH3JTB7E6YP02WP3PFK6&quot;,
+    &quot;reference&quot;: &quot;customer-4821&quot;,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;verdict&quot;: &quot;pass&quot;,
+    &quot;match&quot;: &quot;matched&quot;,
+    &quot;decision&quot;: &quot;accepted&quot;,
+    &quot;maskedNin&quot;: &quot;*******8901&quot;
+  }
+}</code></pre></div><div data-pane hidden><pre><code>{
+  &quot;id&quot;: &quot;evt_01M8…&quot;,
+  &quot;type&quot;: &quot;kyc.lookup.completed&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-03T10:15:00Z&quot;,
+  &quot;data&quot;: {
+    &quot;id&quot;: &quot;01M8…&quot;,
+    &quot;lookupType&quot;: &quot;nin&quot;,
+    &quot;status&quot;: &quot;success&quot;,
+    &quot;subjectName&quot;: &quot;OKAFOR CHINWE&quot;,
+    &quot;data&quot;: { &quot;firstname&quot;: &quot;CHINWE&quot;, &quot;surname&quot;: &quot;OKAFOR&quot;, &quot;nin&quot;: &quot;12345678901&quot; }
+  }
+}</code></pre></div><div data-pane hidden><pre><code>{
+  &quot;id&quot;: &quot;evt_01M8…&quot;,
+  &quot;type&quot;: &quot;sms.failed&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-03T10:15:00Z&quot;,
+  &quot;data&quot;: {
+    &quot;messageId&quot;: &quot;01M8…&quot;,
+    &quot;campaignId&quot;: &quot;01M8…&quot;,
+    &quot;phoneNumber&quot;: &quot;+2348031234567&quot;,
+    &quot;status&quot;: &quot;failed&quot;,
+    &quot;errorCode&quot;: &quot;…&quot;,
+    &quot;errorMessage&quot;: &quot;…&quot;
+  }
+}</code></pre></div><div data-pane hidden><pre><code>{
+  &quot;id&quot;: &quot;evt_01M8…&quot;,
+  &quot;type&quot;: &quot;wallet.funded&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-03T10:15:00Z&quot;,
+  &quot;data&quot;: {
+    &quot;reference&quot;: &quot;com_triimo_web_Ab12…&quot;,
+    &quot;amount&quot;: &quot;10000.00&quot;,
+    &quot;balanceAfter&quot;: &quot;10500.00&quot;,
+    &quot;transactionId&quot;: &quot;01M8…&quot;
+  }
+}</code></pre></div></div></div></div>
+    </section>
+
+    <section id="webhook-security">
+      <h2>Verify the signature</h2>
+      <p class="m">Anyone can post to your URL, so check every request. Triimo signs the body with your endpoint secret using HMAC-SHA256.</p>
+      <ol class="steps">
+        <li>Read the <strong>raw body</strong> exactly as received (do not re-encode the JSON).</li>
+        <li>Split <code>Triimo-Signature</code> into <code>t</code> (unix seconds) and <code>v1</code>.</li>
+        <li>Compute <code>HMAC-SHA256(secret, t + "." + rawBody)</code> as hex.</li>
+        <li>Compare with <code>v1</code> in constant time. Reject if different.</li>
+        <li>Reject if <code>t</code> is more than 5 minutes old, to stop replays.</li>
+      </ol>
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>Node.js</button><button class="tab" data-tab>PHP</button><button class="tab" data-tab>Python</button><button class="tab" data-tab>Java</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>import crypto from &quot;node:crypto&quot;;
+
+export function verify(rawBody, header, secret) {
+  const parts = Object.fromEntries(header.split(&quot;,&quot;).map((p) =&gt; p.split(&quot;=&quot;)));
+  if (Math.abs(Date.now() / 1000 - Number(parts.t)) &gt; 300) return false;
+  const expected = crypto.createHmac(&quot;sha256&quot;, secret).update(`${parts.t}.${rawBody}`).digest(&quot;hex&quot;);
+  const a = Buffer.from(expected), b = Buffer.from(parts.v1 ?? &quot;&quot;);
+  return a.length === b.length &amp;&amp; crypto.timingSafeEqual(a, b);
+}</code></pre></div><div data-pane hidden><pre><code>&lt;?php
+function verify(string $rawBody, string $header, string $secret): bool {
+    parse_str(str_replace(&quot;,&quot;, &quot;&amp;&quot;, $header), $p);
+    if (abs(time() - (int)($p[&quot;t&quot;] ?? 0)) &gt; 300) return false;
+    $expected = hash_hmac(&quot;sha256&quot;, $p[&quot;t&quot;] . &quot;.&quot; . $rawBody, $secret);
+    return hash_equals($expected, $p[&quot;v1&quot;] ?? &quot;&quot;);
+}
+// $rawBody = file_get_contents(&quot;php://input&quot;);
+// $header  = $_SERVER[&quot;HTTP_TRIIMO_SIGNATURE&quot;];</code></pre></div><div data-pane hidden><pre><code>import hashlib, hmac, time
+
+def verify(raw_body: bytes, header: str, secret: str) -&gt; bool:
+    parts = dict(p.split(&quot;=&quot;, 1) for p in header.split(&quot;,&quot;))
+    if abs(time.time() - int(parts[&quot;t&quot;])) &gt; 300:
+        return False
+    expected = hmac.new(secret.encode(), parts[&quot;t&quot;].encode() + b&quot;.&quot; + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, parts.get(&quot;v1&quot;, &quot;&quot;))</code></pre></div><div data-pane hidden><pre><code>import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
+static boolean verify(String rawBody, String header, String secret) throws Exception {
+    String t = null, v1 = &quot;&quot;;
+    for (String part : header.split(&quot;,&quot;)) {
+        if (part.startsWith(&quot;t=&quot;)) t = part.substring(2);
+        if (part.startsWith(&quot;v1=&quot;)) v1 = part.substring(3);
+    }
+    if (t == null || Math.abs(System.currentTimeMillis() / 1000 - Long.parseLong(t)) &gt; 300) return false;
+    Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);
+    mac.init(new SecretKeySpec(secret.getBytes(&quot;UTF-8&quot;), &quot;HmacSHA256&quot;));
+    String expected = HexFormat.of().formatHex(mac.doFinal((t + &quot;.&quot; + rawBody).getBytes(&quot;UTF-8&quot;)));
+    return MessageDigest.isEqual(expected.getBytes(), v1.getBytes());
+}</code></pre></div></div>
+    </section>
+
+    <section id="webhook-retries">
+      <h2>Retries and delivery logs</h2>
+      <p class="m">Answer with any <code>2xx</code> within <strong>10 seconds</strong>. Anything else (an error status, a timeout, no connection) counts as a failed attempt and Triimo tries again.</p>
+      <div class="cols">
+        <div>
+          <div class="tscroll"><table>
+            <tr><th>Attempt</th><th>When</th></tr>
+            <tr><td>1</td><td>Immediately</td></tr>
+            <tr><td>2</td><td>1 minute later</td></tr>
+            <tr><td>3</td><td>5 minutes later</td></tr>
+            <tr><td>4</td><td>30 minutes later</td></tr>
+            <tr><td>5</td><td>2 hours later</td></tr>
+            <tr><td>6</td><td>6 hours later</td></tr>
+            <tr><td>7</td><td>12 hours later, then the delivery is marked <code>failed</code></td></tr>
+          </table></div>
+          <h3>Good to know</h3>
+          <p class="m" style="font-size:14px">Delivery is <strong>at least once</strong>, so you may see the same event twice. Use <code>Triimo-Event-Id</code> to ignore repeats. Order is not guaranteed. Delivery history (status, attempts, last response code and error) is kept for <strong>30 days</strong>; list it, and retry failed deliveries, with the API below.</p>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><span class="ptitle">Delivery record</span><button class="copy" data-c>Copy</button></div><pre><code>{
+  &quot;id&quot;: &quot;01M8…&quot;,
+  &quot;eventId&quot;: &quot;evt_01M8…&quot;,
+  &quot;eventType&quot;: &quot;face.verification.completed&quot;,
+  &quot;status&quot;: &quot;pending&quot;,        // pending | delivered | failed
+  &quot;attempts&quot;: 2,
+  &quot;lastStatusCode&quot;: 500,
+  &quot;lastError&quot;: &quot;receiver answered HTTP 500&quot;,
+  &quot;nextAttemptAt&quot;: &quot;2026-12-03T10:21:00Z&quot;
+}</code></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="webhook-api">
+      <h2>Manage webhook endpoints</h2>
+      <p class="m">All routes use your API key. An organisation can have up to 10 endpoints. The signing <code>secret</code> is returned only when you create an endpoint or rotate its secret.</p>
+<div class="tscroll"><table><tr><th>Request</th><th>Action</th><th>Notes</th></tr><tr><td><span class="verb post">POST</span> /webhook-endpoints</td><td><span class="ty">create</span></td><td>Body: <code>url</code> (required), <code>events</code> (list, empty = all), <code>description</code>. Returns <code>webhook</code> and <code>secret</code>.</td></tr><tr><td><span class="verb get">GET</span> /webhook-endpoints</td><td><span class="ty">list</span></td><td>Your endpoints.</td></tr><tr><td><span class="verb get">GET</span> /webhook-endpoints/events</td><td><span class="ty">events</span></td><td>The event types you can subscribe to.</td></tr><tr><td><span class="verb get">GET</span> /webhook-endpoints/{id}</td><td><span class="ty">get</span></td><td>One endpoint.</td></tr><tr><td><span class="verb patch">PATCH</span> /webhook-endpoints/{id}</td><td><span class="ty">update</span></td><td>Any of <code>url</code>, <code>events</code>, <code>description</code>, <code>active</code>.</td></tr><tr><td><span class="verb delete">DELETE</span> /webhook-endpoints/{id}</td><td><span class="ty">delete</span></td><td>Removes it and cancels pending deliveries.</td></tr><tr><td><span class="verb post">POST</span> /webhook-endpoints/{id}/rotate-secret</td><td><span class="ty">rotate</span></td><td>Issues a new secret; the old one stops working at once.</td></tr><tr><td><span class="verb post">POST</span> /webhook-endpoints/{id}/test</td><td><span class="ty">test</span></td><td>Queues a <code>webhook.test</code> event to this endpoint.</td></tr><tr><td><span class="verb get">GET</span> /webhook-endpoints/{id}/deliveries</td><td><span class="ty">logs</span></td><td>The latest 100 deliveries.</td></tr><tr><td><span class="verb post">POST</span> /webhook-endpoints/deliveries/{deliveryId}/retry</td><td><span class="ty">retry</span></td><td>Queues a failed or pending delivery again.</td></tr></table></div>
+      <div class="cols" style="margin-top:20px"><div></div><div class="code"><div class="panel"><div class="panel-h"><span class="ptitle">Create an endpoint</span><button class="copy" data-c>Copy</button></div><pre><code>curl -X POST https://api.triimo.com/api/v1/webhook-endpoints \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{
+    &quot;url&quot;: &quot;https://example.com/hooks/triimo&quot;,
+    &quot;events&quot;: [&quot;face.verification.completed&quot;, &quot;kyc.lookup.completed&quot;],
+    &quot;description&quot;: &quot;Production receiver&quot;
+  }&#x27;
+
+# 201: { &quot;data&quot;: { &quot;webhook&quot;: { &quot;id&quot;: &quot;…&quot;, &quot;active&quot;: true }, &quot;secret&quot;: &quot;whsec_…&quot; } }</code></pre></div></div></div>
+    </section>
+
+    <section id="wallet">
+      <h2>Wallet &amp; billing</h2>
+      <p class="m">Live requests are paid from a prepaid wallet in naira. Top up from the dashboard (card or transfer through Paystack). If the balance is too low, a request answers <code>402</code> and nothing is charged.</p>
+<div class="tscroll"><table><tr><th>Request</th><th>Action</th><th>Notes</th></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets</td><td><span class="ty">balance</span></td><td>Your wallet and current balance.</td></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets/pricing</td><td><span class="ty">pricing</span></td><td>The price of each service for your organisation.</td></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets/transactions</td><td><span class="ty">history</span></td><td>Charges, top-ups and refunds. Each carries a <code>status</code>: successful, pending or failed.</td></tr></table></div>
+      <h3 style="margin-top:20px">What gets charged</h3>
+      <p class="m" style="font-size:14px">Successful lookups are charged at your price. A failed NIN check is charged only when the NIN itself was rejected (not found or invalid); a provider outage is never charged. NIN slip lookups use the slip price. Starting a face verification charges the NIN lookup. Ask <code>/wallets/pricing</code> for the amounts that apply to you.</p>
+    </section>
+
     <section id="bulk">
       <h2>Bulk lookups</h2>
       <p class="m">Submit many identifiers in one request. Bulk lookups are processed <strong>asynchronously</strong> — you get a job id back immediately, then poll it. Available for NIN, BVN, TIN, account number and CAC: <code>/kyc/{type}/bulk</code>.</p>
@@ -619,6 +1112,18 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="faq">
+      <h2>FAQ &amp; support</h2>
+      <div class="tscroll"><table>
+        <tr><th>Question</th><th>Answer</th></tr>
+        <tr><td>Why is <code>data</code> an array?</td><td>Single lookups like <code>/kyc/nin</code> return a list with one item per number you sent. Each item has the number, a message and the record under its own <code>data</code>.</td></tr>
+        <tr><td>Can I retry a failed request?</td><td>Retry only when <code>error.retryable</code> is <code>true</code>, with a growing delay. Retrying a not-found or invalid request will fail again, and may be charged.</td></tr>
+        <tr><td>Is the face photo returned to me?</td><td>No. You receive the decision only.</td></tr>
+        <tr><td>How long are results kept?</td><td>Lookup records follow your organisation's retention period (90 days by default). Webhook delivery history is kept for 30 days.</td></tr>
+        <tr><td>Where do I get help?</td><td>Email <a href="mailto:support@triimo.com">support@triimo.com</a> with the <code>Triimo-Delivery</code> header or the record <code>id</code>.</td></tr>
+      </table></div>
     </section>
 
    </div>
