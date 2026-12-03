@@ -436,7 +436,7 @@ System.out.println(response.body());</code></pre></div></div>
             <tr><td><code>nin</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The 11-digit NIN to verify.</td></tr>
           </table></div>
           <h3>Returns</h3>
-          <p class="m" style="font-size:14px">A record with <code>firstname</code>, <code>middlename</code>, <code>surname</code>, <code>gender</code>, <code>birthdate</code>, <code>telephoneno</code>, <code>residence_address</code>, <code>nin</code> and a base64 <code>photo</code>. Fields the source leaves blank are omitted.</p>
+          <p class="m" style="font-size:14px">A record with <code>firstname</code>, <code>middlename</code>, <code>surname</code>, <code>gender</code>, <code>birthdate</code>, <code>telephoneno</code>, <code>residence_address</code>, <code>residence_Town</code>, <code>residence_lga</code>, <code>residence_state</code>, <code>nin</code> and a base64 <code>photo</code>. Fields the source leaves blank are omitted.</p>
           <div class="note"><span class="ic">i</span><p>The response is identical whichever provider served it. Billing applies on a successful verification; failed lookups follow your account's failed-check policy.</p></div>
         </div>
         <div class="code">
@@ -470,6 +470,9 @@ System.out.println(response.body());</code></pre></div></div>
         <span class="tk">"birthdate"</span>: <span class="ts">"18-06-1992"</span>,
         <span class="tk">"telephoneno"</span>: <span class="ts">"08031234567"</span>,
         <span class="tk">"residence_address"</span>: <span class="ts">"14 BROAD STREET, LAGOS ISLAND"</span>,
+        <span class="tk">"residence_Town"</span>: <span class="ts">"LAGOS ISLAND"</span>,
+        <span class="tk">"residence_lga"</span>: <span class="ts">"LAGOS ISLAND"</span>,
+        <span class="tk">"residence_state"</span>: <span class="ts">"LAGOS"</span>,
         <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
         <span class="tk">"photo"</span>: <span class="ts">"data:image/jpeg;base64,/9j/4AAQSk…"</span>
       }
