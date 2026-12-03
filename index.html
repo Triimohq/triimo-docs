@@ -498,7 +498,7 @@ System.out.println(response.body());</code></pre></div></div>
 
     <section id="nin-slip">
       <h2>NIN slip</h2>
-      <p class="m">Look up a NIN and receive a printable one-page <strong>PDF slip</strong> with the person's photo and details. Billed once, at the slip price, in place of the plain NIN price. A failed lookup follows the normal failed-NIN rule.</p>
+      <p class="m"><strong>NIN Slip is a separate service from NIN lookup.</strong> It looks up a NIN and returns a printable one-page <strong>PDF slip</strong> with the person's photo and details. It has its own price, its own endpoint and its own record type (<code>lookupType: "nin_slip"</code>), so it appears apart from NIN in your history and billing. A failed lookup follows the normal failed-NIN rule.</p>
 <div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/kyc/nin-slip</span></div>      <div class="cols">
         <div>
           <h3>Body parameters</h3>
