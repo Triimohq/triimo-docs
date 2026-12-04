@@ -201,7 +201,7 @@
     </div>
     <div class="grp">
       <div class="grp-h">Biometrics</div>
-      <a href="#face"><span class="verb post">POST</span> Face verification</a>
+      <a href="#face"><span class="verb post">POST</span> BioTrust face checks</a>
     </div>
     <div class="grp">
       <div class="grp-h">Documents</div>
@@ -842,69 +842,106 @@ else:
     </section>
 
     <section id="face">
-      <h2>Face verification</h2>
-      <p class="m">Confirm that a <strong>live person</strong> matches the photo on their <strong>NIN record</strong>. You send the NIN, Triimo returns a one-time link, the person opens it on their phone and takes a selfie, and you get a decision.</p>
+      <h2>Triimo BioTrust: face verification</h2>
+      <p class="m">Four face products, one endpoint. You start a check, the person opens a link and takes a selfie, and you get a decision by webhook or by reading it. Every check runs a liveness test at the <strong>standard</strong> level first.</p>
+      <div class="tscroll"><table><tr><th>product</th><th>What it is</th><th>You send</th><th>What it answers</th></tr><tr><td><code>bioliveness</code></td><td>Face capture + liveness</td><td><code>consent</code></td><td>Is a real, live person present (not a photo, mask or replay)?</td></tr><tr><td><code>bioverify</code></td><td>Liveness + identity + face comparison</td><td><code>idType</code>, <code>idNumber</code></td><td>Runs a NIN, NIN slip or BVN check, then compares the selfie with the photo on that record.</td></tr><tr><td><code>bioauthenticate</code></td><td>Face authentication (1:1)</td><td><code>enrolmentReference</code></td><td>A returning person shows only their face; it is compared with the face on their earlier record. No new check is run.</td></tr><tr><td><code>bioidentify</code></td><td>Face identification (1:N)</td><td><code>consent</code> only</td><td>Finds who the person is by searching their selfie against everyone you have verified.</td></tr></table></div>
       <ol class="steps">
-        <li><code>POST /face-verifications</code> with the person's NIN. Triimo looks the NIN up first, so a wrong NIN fails here, before any selfie.</li>
-        <li>Send the returned <code>url</code> to the person (SMS, email or in your app). It is single-use.</li>
-        <li>They complete the liveness check at the highest level (camera, sound and light).</li>
-        <li>If liveness passes, their selfie is compared with the NIN photo automatically. The <code>decision</code> is <code>accepted</code> (same person) or <code>rejected</code>.</li>
-        <li>Get the result by webhook (<a href="#webhook-events"><code>face.verification.completed</code></a>) or by polling <code>GET /face-verifications/{id}</code>.</li>
+        <li><code>POST /face-verifications</code> with the <code>product</code> and what it needs. Triimo generates the <code>reference</code>.</li>
+        <li>Open the returned <code>url</code> in your app, or send it to the person. It works for 15 minutes and only while the check is waiting. Triimo's page records the device they use, then starts the selfie capture.</li>
+        <li>They complete the liveness check. For BioVerify, BioAuthenticate and BioIdentify the selfie is then compared automatically (BioIdentify searches up to the 500 people you verified most recently, each once).</li>
+        <li>Get the result by webhook (<a href="#webhook-events"><code>face.verification.completed</code></a>) or with <code>GET /face-verifications/{reference}</code>, which also returns the identity record once decided.</li>
       </ol>
 <div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/face-verifications</span></div>      <div class="cols">
         <div>
           <h3>Body parameters</h3>
-<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>nin</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The person's 11-digit NIN. Looked up and billed at the normal NIN price.</td></tr><tr><td><code>reference</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>Your own label for this person (max 100 characters).</td></tr><tr><td><code>consent</code> <span class="req">required</span></td><td><span class="ty">boolean</span></td><td>Must be <code>true</code>: the person agreed to the use of their facial biometric data.</td></tr></table></div>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>product</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td><code>bioliveness</code>, <code>bioverify</code>, <code>bioauthenticate</code> or <code>bioidentify</code>.</td></tr><tr><td><code>consent</code> <span class="req">required</span></td><td><span class="ty">boolean</span></td><td>Must be <code>true</code>: the person agreed to the use of their facial biometric data.</td></tr><tr><td><code>idType</code></td><td><span class="ty">string</span></td><td>BioVerify: <code>nin</code> (NIN verification), <code>nin_slip</code> (NIN verification with the slip) or <code>bvn</code>. Default <code>nin</code>. That check is billed at its normal price.</td></tr><tr><td><code>idNumber</code></td><td><span class="ty">string</span></td><td>BioVerify: the person's 11-digit NIN or BVN. Checked first, so a wrong number fails here, before any selfie.</td></tr><tr><td><code>enrolmentReference</code></td><td><span class="ty">string</span></td><td>BioAuthenticate: the <code>reference</code> of the person's earlier NIN, NIN slip or BVN check, or of a BioVerify check. <a href="#face-people">List who can be authenticated</a>.</td></tr></table></div>
           <h3>Result fields</h3>
-<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>status</code></td><td><span class="ty">string</span></td><td><code>pending</code> until the person finishes, then <code>completed</code>.</td></tr><tr><td><code>verdict</code></td><td><span class="ty">string</span></td><td>The liveness result: <code>pass</code>, <code>partial</code>, <code>fail</code> or <code>inconclusive</code>.</td></tr><tr><td><code>match</code></td><td><span class="ty">string</span></td><td><code>pending</code>, <code>matched</code>, <code>not_matched</code>, <code>unavailable</code> (a photo had no clear face) or <code>skipped</code> (liveness did not pass).</td></tr><tr><td><code>decision</code></td><td><span class="ty">string</span></td><td>Empty until decided, then <code>accepted</code> or <code>rejected</code>. Accepted requires liveness <code>pass</code> and a match.</td></tr><tr><td><code>maskedNin</code></td><td><span class="ty">string</span></td><td>The NIN with only its last four digits visible.</td></tr></table></div><div class="note"><span class="ic">!</span><p>The level is always <strong>high</strong> and cannot be changed. You receive a decision only; the selfie and NIN photo are not sent to you.</p></div>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>reference</code></td><td><span class="ty">string</span></td><td>Generated by Triimo; also the <code>id</code> for <code>GET /face-verifications/{reference}</code>.</td></tr><tr><td><code>product</code></td><td><span class="ty">string</span></td><td>The product used.</td></tr><tr><td><code>tier</code></td><td><span class="ty">string</span></td><td>Always <code>standard</code>.</td></tr><tr><td><code>status</code></td><td><span class="ty">string</span></td><td><code>pending</code> until the person finishes, then <code>completed</code>.</td></tr><tr><td><code>verdict</code></td><td><span class="ty">string</span></td><td>Liveness: <code>pass</code>, <code>partial</code>, <code>fail</code> or <code>inconclusive</code>.</td></tr><tr><td><code>match</code></td><td><span class="ty">string</span></td><td><code>pending</code>, <code>searching</code> (BioIdentify), <code>matched</code>, <code>not_matched</code>, <code>multiple</code> (BioIdentify: more than one person matched), <code>unavailable</code> (a photo had no clear face) or <code>skipped</code> (liveness did not pass).</td></tr><tr><td><code>decision</code></td><td><span class="ty">string</span></td><td>Empty until decided, then <code>accepted</code> or <code>rejected</code>. BioLiveness is accepted on liveness alone; the others need liveness <code>pass</code> and a match.</td></tr><tr><td><code>idType</code>, <code>identityReference</code></td><td><span class="ty">string</span></td><td>The identity record the selfie was compared with (BioIdentify: the person found) and that check's reference.</td></tr><tr><td><code>maskedNin</code>, <code>maskedBvn</code></td><td><span class="ty">string</span></td><td>The number with only its last four digits visible.</td></tr><tr><td><code>searched</code>, <code>candidateReferences</code></td><td><span class="ty">number, array</span></td><td>BioIdentify: how many people were searched, and the matching records when more than one person matched (for you to review).</td></tr><tr><td><code>device</code></td><td><span class="ty">object</span></td><td>The device that did the check: <code>model</code>, <code>brand</code>, <code>os</code>, <code>osVersion</code>, <code>deviceType</code>, <code>browser</code>, <code>browserVersion</code>, <code>ipAddress</code>, <code>automated</code> (the browser said it is automated), <code>language</code>, <code>timeZone</code>, <code>screen</code>.</td></tr><tr><td><code>record</code>, <code>slip</code></td><td><span class="ty">object, string</span></td><td><code>GET</code> only, once decided: the identity record the selfie was compared with (as in <a href="#get">Get a verification</a>) and, for <code>nin_slip</code>, the slip as a PNG data URL.</td></tr></table></div><div class="note"><span class="ic">!</span><p>The level is always <strong>standard</strong>. A browser cannot report a hardware device id or whether a phone is rooted, so those are not recorded. When BioIdentify finds more than one possible match it does not guess: <code>decision</code> is <code>rejected</code>, <code>match</code> is <code>multiple</code>, and <code>candidateReferences</code> lists the records to review.</p></div>
         </div>
         <div class="code">
-<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>cURL</button><button class="tab" data-tab>Node.js</button><button class="tab" data-tab>Python</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>curl -X POST https://api.triimo.com/api/v1/face-verifications \
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>BioVerify (cURL)</button><button class="tab" data-tab>BioAuthenticate (Node.js)</button><button class="tab" data-tab>BioIdentify (Python)</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>curl -X POST https://api.triimo.com/api/v1/face-verifications \
   -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; \
   -H &quot;Content-Type: application/json&quot; \
-  -d &#x27;{ &quot;nin&quot;: &quot;12345678901&quot;, &quot;reference&quot;: &quot;customer-4821&quot;, &quot;consent&quot;: true }&#x27;</code></pre></div><div data-pane hidden><pre><code>const res = await fetch(&quot;https://api.triimo.com/api/v1/face-verifications&quot;, {
+  -d &#x27;{ &quot;product&quot;: &quot;bioverify&quot;, &quot;idType&quot;: &quot;nin&quot;, &quot;idNumber&quot;: &quot;12345678901&quot;, &quot;consent&quot;: true }&#x27;</code></pre></div><div data-pane hidden><pre><code>const res = await fetch(&quot;https://api.triimo.com/api/v1/face-verifications&quot;, {
   method: &quot;POST&quot;,
   headers: { &quot;x-api-key&quot;: process.env.TRIIMO_KEY, &quot;Content-Type&quot;: &quot;application/json&quot; },
-  body: JSON.stringify({ nin: &quot;12345678901&quot;, reference: &quot;customer-4821&quot;, consent: true }),
+  // BioAuthenticate a returning customer: only their earlier check&#x27;s reference is needed.
+  body: JSON.stringify({ product: &quot;bioauthenticate&quot;, enrolmentReference: user.triimoReference, consent: true }),
 });
 const { data } = await res.json();
-// Send data.url to the customer; keep data.verification.id to find the result.</code></pre></div><div data-pane hidden><pre><code>r = requests.post(&quot;https://api.triimo.com/api/v1/face-verifications&quot;,
+// Open data.url in your app (or send it); keep data.verification.reference for the result.</code></pre></div><div data-pane hidden><pre><code>r = requests.post(&quot;https://api.triimo.com/api/v1/face-verifications&quot;,
     headers={&quot;x-api-key&quot;: os.environ[&quot;TRIIMO_KEY&quot;]},
-    json={&quot;nin&quot;: &quot;12345678901&quot;, &quot;reference&quot;: &quot;customer-4821&quot;, &quot;consent&quot;: True}, timeout=30)
+    json={&quot;product&quot;: &quot;bioidentify&quot;, &quot;consent&quot;: True}, timeout=30)
 data = r.json()[&quot;data&quot;]
-# Send data[&quot;url&quot;] to the customer; keep data[&quot;verification&quot;][&quot;id&quot;].</code></pre></div></div><div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>201 Created</button><button class="tab" data-tab>Result: accepted</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>{
+# Show data[&quot;url&quot;] to the person; the webhook tells you who they are.</code></pre></div></div><div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>201 Created</button><button class="tab" data-tab>GET: accepted</button><button class="tab" data-tab>GET: identified</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">true</span>,
   <span class="tk">"data"</span>: {
     <span class="tk">"verification"</span>: {
-      <span class="tk">"id"</span>: <span class="ts">"01M8WVZH3JTB7E6YP02WP3PFK6"</span>,
-      <span class="tk">"reference"</span>: <span class="ts">"customer-4821"</span>,
-      <span class="tk">"tier"</span>: <span class="ts">"high"</span>,
+      <span class="tk">"id"</span>: <span class="ts">"01M9001MV9MHVHDPBNZ45AQC68"</span>,
+      <span class="tk">"reference"</span>: <span class="ts">"01M9001MV9MHVHDPBNZ45AQC68"</span>,
+      <span class="tk">"product"</span>: <span class="ts">"bioverify"</span>,
+      <span class="tk">"tier"</span>: <span class="ts">"standard"</span>,
       <span class="tk">"status"</span>: <span class="ts">"pending"</span>,
+      <span class="tk">"idType"</span>: <span class="ts">"nin"</span>,
+      <span class="tk">"identityReference"</span>: <span class="ts">"01M9001NB4JB4VRGJSBC509N1X"</span>,
       <span class="tk">"maskedNin"</span>: <span class="ts">"*******8901"</span>,
       <span class="tk">"match"</span>: <span class="ts">"pending"</span>
     },
-    <span class="tk">"url"</span>: <span class="ts">"https://soliton.id/v/…"</span>
+    <span class="tk">"url"</span>: <span class="ts">"https://app.triimo.com/face/7c1e…"</span>,
+    <span class="tk">"expiresInSeconds"</span>: <span class="tbo">900</span>
   }
 }</code></pre></div><div data-pane hidden><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">true</span>,
   <span class="tk">"data"</span>: {
-    <span class="tk">"id"</span>: <span class="ts">"01M8WVZH3JTB7E6YP02WP3PFK6"</span>,
+    <span class="tk">"reference"</span>: <span class="ts">"01M9001MV9MHVHDPBNZ45AQC68"</span>,
+    <span class="tk">"product"</span>: <span class="ts">"bioverify"</span>,
     <span class="tk">"status"</span>: <span class="ts">"completed"</span>,
     <span class="tk">"verdict"</span>: <span class="ts">"pass"</span>,
     <span class="tk">"match"</span>: <span class="ts">"matched"</span>,
-    <span class="tk">"decision"</span>: <span class="ts">"accepted"</span>
+    <span class="tk">"decision"</span>: <span class="ts">"accepted"</span>,
+    <span class="tk">"idType"</span>: <span class="ts">"nin"</span>,
+    <span class="tk">"identityReference"</span>: <span class="ts">"01M9001NB4JB4VRGJSBC509N1X"</span>,
+    <span class="tk">"device"</span>: {
+      <span class="tk">"model"</span>: <span class="ts">"iPhone"</span>, <span class="tk">"brand"</span>: <span class="ts">"Apple"</span>,
+      <span class="tk">"os"</span>: <span class="ts">"iOS"</span>, <span class="tk">"osVersion"</span>: <span class="ts">"17.4.1"</span>,
+      <span class="tk">"deviceType"</span>: <span class="ts">"mobile"</span>, <span class="tk">"browser"</span>: <span class="ts">"Safari"</span>,
+      <span class="tk">"ipAddress"</span>: <span class="ts">"102.91.78.156"</span>, <span class="tk">"automated"</span>: <span class="tbo">false</span>
+    },
+    <span class="tk">"record"</span>: {
+      <span class="tk">"reference"</span>: <span class="ts">"01M9001NB4JB4VRGJSBC509N1X"</span>,
+      <span class="tk">"lookupType"</span>: <span class="ts">"nin"</span>,
+      <span class="tk">"status"</span>: <span class="ts">"success"</span>,
+      <span class="tk">"responseData"</span>: { <span class="tnull">/* the NIN record, as in Verify NIN */</span> }
+    }
+  }
+}</code></pre></div><div data-pane hidden><pre><code>{
+  <span class="tk">"success"</span>: <span class="tbo">true</span>,
+  <span class="tk">"data"</span>: {
+    <span class="tk">"reference"</span>: <span class="ts">"01M902J3CT6391FQ0NWNY0DKEC"</span>,
+    <span class="tk">"product"</span>: <span class="ts">"bioidentify"</span>,
+    <span class="tk">"status"</span>: <span class="ts">"completed"</span>,
+    <span class="tk">"verdict"</span>: <span class="ts">"pass"</span>,
+    <span class="tk">"match"</span>: <span class="ts">"matched"</span>,
+    <span class="tk">"decision"</span>: <span class="ts">"accepted"</span>,
+    <span class="tk">"searched"</span>: <span class="tbo">88</span>,
+    <span class="tk">"idType"</span>: <span class="ts">"bvn"</span>,
+    <span class="tk">"identityReference"</span>: <span class="ts">"01M8ZBVN4Q7T2K9RV3XW5YB6HD"</span>,
+    <span class="tk">"maskedBvn"</span>: <span class="ts">"*******6789"</span>,
+    <span class="tk">"record"</span>: { <span class="tnull">/* the BVN record of the person found */</span> }
   }
 }</code></pre></div></div>
         </div>
       </div>
-      <h3 style="margin-top:28px">Get a verification</h3>
-<div class="endpoint-line"><span class="verb get">GET</span><span class="path">/api/v1/face-verifications/{id}</span></div>
-      <p class="m" style="font-size:14px">Returns the current state. <code>GET /api/v1/face-verifications</code> lists your most recent 50.</p>
+      <h3 style="margin-top:28px">Get, list and the selfie</h3>
+<div class="tscroll"><table><tr><th>Request</th><th>Returns</th></tr><tr><td><span class="verb get">GET</span> /api/v1/face-verifications/{reference}</td><td>The check, its device and, once decided, <code>record</code> (and <code>slip</code> for NIN slip).</td></tr><tr><td><span class="verb get">GET</span> /api/v1/face-verifications?product=bioverify</td><td>Your 50 most recent checks, optionally of one product.</td></tr><tr><td><span class="verb get">GET</span> /api/v1/face-verifications/{reference}/selfie</td><td>The selfie as a JPEG. It is read from the capture provider when asked and is not stored by Triimo.</td></tr></table></div>
+      <h3 id="face-people" style="margin-top:28px">Who can be authenticated</h3>
+<div class="endpoint-line"><span class="verb get">GET</span><span class="path">/api/v1/face-verifications/people</span></div>
+      <p class="m" style="font-size:14px">The people you have verified whose record has a face (successful NIN, NIN slip and BVN checks with a photo), newest first: <code>reference</code>, <code>idType</code>, <code>name</code>, <code>maskedNumber</code> and <code>timeCreated</code>. Photos and full numbers are never returned. A person can be authenticated while their record is kept (your retention period).</p>
     </section>
 
     <section id="documents">
       <h2>Document verification</h2>
-      <div class="note"><span class="ic">!</span><p><strong>Coming soon.</strong> Reading and validating photos of driver's licences, passports and voter's cards is not available yet, so there are no endpoints to call. Until it launches, use <a href="#face">Face verification</a> with a NIN. This page will list the endpoints, fields and prices when it ships.</p></div>
+      <div class="note"><span class="ic">!</span><p><strong>Coming soon.</strong> Reading and validating photos of driver's licences, passports and voter's cards is not available yet, so there are no endpoints to call. Until it launches, use <a href="#face">BioVerify</a> with a NIN or BVN. This page will list the endpoints, fields and prices when it ships.</p></div>
     </section>
 
     <section id="otp">
@@ -1002,20 +1039,23 @@ curl -X POST https://api.triimo.com/api/v1/messages/MESSAGE_ID/send \
     <section id="webhook-events">
       <h2>Event types and payloads</h2>
       <p class="m">Every delivery has the same envelope: <code>id</code> (unique per event), <code>type</code>, <code>createdAt</code> and <code>data</code>. Photos and signatures are never pushed to you; fetch the lookup instead.</p>
-<div class="tscroll"><table><tr><th>Event</th><th>Kind</th><th>When</th></tr><tr><td><code>kyc.lookup.completed</code></td><td><span class="ty">event</span></td><td>A lookup (NIN, BVN, TIN, account, CAC) succeeded. <code>data</code> holds the record without images.</td></tr><tr><td><code>kyc.lookup.failed</code></td><td><span class="ty">event</span></td><td>A lookup failed. <code>data.errorMessage</code> says why.</td></tr><tr><td><code>face.verification.completed</code></td><td><span class="ty">event</span></td><td>A face verification reached a decision (<code>accepted</code> or <code>rejected</code>).</td></tr><tr><td><code>sms.delivered</code></td><td><span class="ty">event</span></td><td>A message reached the handset.</td></tr><tr><td><code>sms.failed</code></td><td><span class="ty">event</span></td><td>A message could not be delivered.</td></tr><tr><td><code>wallet.funded</code></td><td><span class="ty">event</span></td><td>A top-up was credited to your wallet.</td></tr><tr><td><code>webhook.test</code></td><td><span class="ty">event</span></td><td>Sent when you press "send test". Not subscribable.</td></tr></table></div>
+<div class="tscroll"><table><tr><th>Event</th><th>Kind</th><th>When</th></tr><tr><td><code>kyc.lookup.completed</code></td><td><span class="ty">event</span></td><td>A lookup (NIN, BVN, TIN, account, CAC) succeeded. <code>data</code> holds the record without images.</td></tr><tr><td><code>kyc.lookup.failed</code></td><td><span class="ty">event</span></td><td>A lookup failed. <code>data.errorMessage</code> says why.</td></tr><tr><td><code>face.verification.completed</code></td><td><span class="ty">event</span></td><td>A BioTrust face check (any product) reached a decision (<code>accepted</code> or <code>rejected</code>). Read the full result, with the identity record, from <code>GET /face-verifications/{reference}</code>.</td></tr><tr><td><code>sms.delivered</code></td><td><span class="ty">event</span></td><td>A message reached the handset.</td></tr><tr><td><code>sms.failed</code></td><td><span class="ty">event</span></td><td>A message could not be delivered.</td></tr><tr><td><code>wallet.funded</code></td><td><span class="ty">event</span></td><td>A top-up was credited to your wallet.</td></tr><tr><td><code>webhook.test</code></td><td><span class="ty">event</span></td><td>Sent when you press "send test". Not subscribable.</td></tr></table></div>
       <div class="cols" style="margin-top:20px"><div>
         <h3>Request headers</h3>
 <div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>Triimo-Signature</code></td><td><span class="ty">string</span></td><td><code>t=&lt;unix time&gt;,v1=&lt;hex hmac&gt;</code>. See <a href="#webhook-security">Verify the signature</a>.</td></tr><tr><td><code>Triimo-Event</code></td><td><span class="ty">string</span></td><td>The event type.</td></tr><tr><td><code>Triimo-Event-Id</code></td><td><span class="ty">string</span></td><td>The same <code>id</code> as in the body. Use it to ignore repeats.</td></tr><tr><td><code>Triimo-Delivery</code></td><td><span class="ty">string</span></td><td>Identifies the delivery; quote it when asking support.</td></tr></table></div></div><div class="code"><div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>face.verification.completed</button><button class="tab" data-tab>kyc.lookup.completed</button><button class="tab" data-tab>sms.failed</button><button class="tab" data-tab>wallet.funded</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>{
   &quot;id&quot;: &quot;evt_01M8…&quot;,
   &quot;type&quot;: &quot;face.verification.completed&quot;,
-  &quot;createdAt&quot;: &quot;2026-12-03T10:15:00Z&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-04T10:15:00Z&quot;,
   &quot;data&quot;: {
-    &quot;id&quot;: &quot;01M8WVZH3JTB7E6YP02WP3PFK6&quot;,
-    &quot;reference&quot;: &quot;customer-4821&quot;,
+    &quot;id&quot;: &quot;01M9001MV9MHVHDPBNZ45AQC68&quot;,
+    &quot;product&quot;: &quot;bioverify&quot;,
+    &quot;reference&quot;: &quot;01M9001MV9MHVHDPBNZ45AQC68&quot;,
     &quot;status&quot;: &quot;completed&quot;,
     &quot;verdict&quot;: &quot;pass&quot;,
     &quot;match&quot;: &quot;matched&quot;,
     &quot;decision&quot;: &quot;accepted&quot;,
+    &quot;idType&quot;: &quot;nin&quot;,
+    &quot;identityReference&quot;: &quot;01M9001NB4JB4VRGJSBC509N1X&quot;,
     &quot;maskedNin&quot;: &quot;*******8901&quot;
   }
 }</code></pre></div><div data-pane hidden><pre><code>{
@@ -1160,7 +1200,7 @@ static boolean verify(String rawBody, String header, String secret) throws Excep
       <p class="m">Live requests are paid from a prepaid wallet in naira. Top up from the dashboard (card or transfer through Paystack). If the balance is too low, a request answers <code>402</code> and nothing is charged.</p>
 <div class="tscroll"><table><tr><th>Request</th><th>Action</th><th>Notes</th></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets</td><td><span class="ty">balance</span></td><td>Your wallet and current balance.</td></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets/pricing</td><td><span class="ty">pricing</span></td><td>The price of each service for your organisation.</td></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets/transactions</td><td><span class="ty">history</span></td><td>Charges, top-ups and refunds. Each carries a <code>status</code>: successful, pending or failed.</td></tr></table></div>
       <h3 style="margin-top:20px">What gets charged</h3>
-      <p class="m" style="font-size:14px">Successful lookups are charged at your price. A failed NIN check is charged only when the NIN itself was rejected (not found or invalid); a provider outage is never charged. NIN slip lookups use the slip price. Starting a face verification charges the NIN lookup. Ask <code>/wallets/pricing</code> for the amounts that apply to you.</p>
+      <p class="m" style="font-size:14px">Successful lookups are charged at your price. A failed NIN check is charged only when the NIN itself was rejected (not found or invalid); a provider outage is never charged. NIN slip lookups use the slip price. BioVerify charges the NIN, NIN slip or BVN check it runs, at that check's price; BioAuthenticate and BioIdentify run no new identity check. Ask <code>/wallets/pricing</code> for the amounts that apply to you.</p>
       <p class="m" style="font-size:14px">Each charge for a check ends with <code>· Ref: &lt;reference&gt;</code>, the <code>reference</code> the check returned, and keeps it in the transaction's <code>meta.reference</code>, so every charge can be matched to its check.</p>
     </section>
 
