@@ -346,7 +346,7 @@ System.out.println(response.body());</code></pre></div></div>
       <div class="cols">
         <div>
           <h3>Sandbox behaviour</h3>
-          <p class="m" style="font-size:14px">With a <code>sandbox_…</code> key, the NIN endpoints (<code>/kyc/nin</code>, <code>/kyc/nin-full</code>, <code>/kyc/nin-slip</code>) return a fixed, made-up person, and <a href="#nin-tin"><code>/kyc/nin-tin</code></a> returns a made-up tax record (TIN <code>9000000001</code>, tax residency <code>LAGOS</code>). They call no real source and charge nothing; the NIN endpoints return a placeholder photo. The response carries the header <code>Triimo-Environment: sandbox</code>.</p>
+          <p class="m" style="font-size:14px">With a <code>sandbox_…</code> key, the NIN endpoints (<code>/kyc/nin</code>, <code>/kyc/nin-full</code>, <code>/kyc/nin-slip</code>) return a fixed, made-up person, and <a href="#nin-tin"><code>/kyc/nin-tin</code></a> returns a made-up tax record (TIN <code>9000000001</code>, tax residency <code>LAGOS</code>). They call no real source and charge nothing; the NIN endpoints return a placeholder photo. The response carries the header <code>Triimo-Environment: sandbox</code>, and its <code>reference</code> starts with <code>SANDBOX-</code> (sandbox checks are not saved).</p>
           <p class="m" style="font-size:14px">Use these test numbers to trigger errors:</p>
 <div class="tscroll"><table><tr><th>NIN</th><th>Type</th><th>Result</th></tr><tr><td><code>any 11 digits</code></td><td><span class="ty">string</span></td><td>Returns the made-up person. On <code>/kyc/nin-tin</code>, the made-up tax record.</td></tr><tr><td><code>ending in <code>404</code></code></td><td><span class="ty">string</span></td><td><code>404 RECORD_NOT_FOUND</code>. On <code>/kyc/nin-tin</code>: no TIN is registered to the NIN (not charged when live).</td></tr><tr><td><code>ending in <code>503</code></code></td><td><span class="ty">string</span></td><td><code>503 PROVIDER_UNAVAILABLE</code> (retryable)</td></tr><tr><td><code>not 11 digits</code></td><td><span class="ty">string</span></td><td><code>400 INVALID_INPUT</code></td></tr></table></div><div class="note"><span class="ic">!</span><p>Other endpoints (BVN, Verify TIN, accounts, CAC, face verification, messaging) are not simulated yet. Use them only with a live key and a funded wallet.</p></div>
         </div>
@@ -373,6 +373,7 @@ System.out.println(response.body());</code></pre></div></div>
     <section id="responses">
       <h2>Response format</h2>
       <p class="m">Every response uses the same envelope. <code>success</code> is a boolean, <code>message</code> is a human-readable summary, and successful calls include <code>data</code>. Failures add an <code>error</code> object with a stable <code>code</code> you can branch on — the same codes regardless of which provider handled the lookup.</p>
+      <div class="note"><span class="ic">i</span><p><strong>Every check has a <code>reference</code>.</strong> It is on each result in <code>data</code>, it is the id for <a href="#get"><code>GET /kyc/{reference}</code></a>, and the wallet charge for the check ends with <code>· Ref: &lt;reference&gt;</code>, so you can match every charge to its check. A check that fails but is still charged (a NIN that is not found) returns its <code>reference</code> in the error reply too. Store it with your own record of the check.</p></div>
       <div class="cols">
         <div>
           <h3>Success</h3>
@@ -447,7 +448,7 @@ System.out.println(response.body());</code></pre></div></div>
           </table></div>
           <h3>Returns</h3>
           <p class="m" style="font-size:14px">A record with <code>firstname</code>, <code>middlename</code>, <code>surname</code>, <code>gender</code>, <code>birthdate</code>, <code>telephoneno</code>, <code>residence_address</code>, <code>residence_Town</code>, <code>residence_lga</code>, <code>residence_state</code>, <code>nin</code> and a base64 <code>photo</code>. Fields the source leaves blank are omitted.</p>
-          <div class="note"><span class="ic">i</span><p>The response is identical whichever provider served it. Billing applies on a successful verification; failed lookups follow your account's failed-check policy.</p></div>
+          <div class="note"><span class="ic">i</span><p>The response is identical whichever provider served it. Billing applies on a successful verification; failed lookups follow your account's failed-check policy. A NIN that is not found is charged the failed-check fee, so its error reply carries the <code>reference</code> of that charge.</p></div>
         </div>
         <div class="code">
           <div class="panel">
@@ -470,8 +471,10 @@ System.out.println(response.body());</code></pre></div></div>
   <span class="tk">"message"</span>: <span class="ts">"NIN lookup completed successfully"</span>,
   <span class="tk">"data"</span>: [
     {
+      <span class="tk">"reference"</span>: <span class="ts">"01JDZ8Q4N6V2K7M3R5T9W1X3Y5"</span>,
       <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
       <span class="tk">"message"</span>: <span class="ts">"NIN lookup completed successfully"</span>,
+      <span class="tk">"cached"</span>: <span class="tbo">false</span>,
       <span class="tk">"data"</span>: {
         <span class="tk">"firstname"</span>: <span class="ts">"CHINWE"</span>,
         <span class="tk">"middlename"</span>: <span class="ts">"ADAEZE"</span>,
@@ -502,6 +505,8 @@ System.out.println(response.body());</code></pre></div></div>
             <div data-pane hidden><div class="statusline"><span class="sc cl">404 Not Found</span><span style="color:#8a8aa0">RECORD_NOT_FOUND</span></div><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">false</span>,
   <span class="tk">"message"</span>: <span class="ts">"No record was found for the details provided."</span>,
+  <span class="tk">"errorCode"</span>: <span class="ts">"RECORD_NOT_FOUND"</span>,
+  <span class="tk">"reference"</span>: <span class="ts">"01JDZ8R2B4C6D8E0F2G4H6J8K0"</span>,
   <span class="tk">"error"</span>: { <span class="tk">"code"</span>: <span class="ts">"RECORD_NOT_FOUND"</span>, <span class="tk">"retryable"</span>: <span class="tbo">false</span> }
 }</code></pre></div>
             <div data-pane hidden><div class="statusline"><span class="sc sv">429 Too Many Requests</span><span style="color:#8a8aa0">RATE_LIMITED</span></div><pre><code>{
@@ -546,6 +551,7 @@ open(&quot;nin-slip.png&quot;, &quot;wb&quot;).write(base64.b64decode(slip.split
   <span class="tk">"message"</span>: <span class="ts">"NIN slip generated successfully"</span>,
   <span class="tk">"data"</span>: [
     {
+      <span class="tk">"reference"</span>: <span class="ts">"01JDZ8Q4N6V2K7M3R5T9W1X3Y5"</span>,
       <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
       <span class="tk">"message"</span>: <span class="ts">"NIN lookup completed successfully"</span>,
       <span class="tk">"cached"</span>: <span class="tbo">false</span>,
@@ -657,16 +663,19 @@ else:
             <div data-pane><div class="statusline"><span class="sc ok">200 OK</span><span style="color:#8a8aa0">Verified</span></div><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">true</span>,
   <span class="tk">"message"</span>: <span class="ts">"BVN verified successfully"</span>,
-  <span class="tk">"data"</span>: {
-    <span class="tk">"first_name"</span>: <span class="ts">"AMINA"</span>,
-    <span class="tk">"middle_name"</span>: <span class="ts">"CHIOMA"</span>,
-    <span class="tk">"last_name"</span>: <span class="ts">"BELLO"</span>,
-    <span class="tk">"gender"</span>: <span class="ts">"f"</span>,
-    <span class="tk">"date_of_birth"</span>: <span class="ts">"1985-04-12"</span>,
-    <span class="tk">"phone_number"</span>: <span class="ts">"08098765432"</span>,
-    <span class="tk">"enrollment_bank"</span>: <span class="ts">"Guaranty Trust Bank"</span>,
-    <span class="tk">"enrollment_branch"</span>: <span class="ts">"Maitama"</span>
-  }
+  <span class="tk">"data"</span>: [
+    {
+      <span class="tk">"reference"</span>: <span class="ts">"01JDZ8Q4N6V2K7M3R5T9W1X3Y5"</span>,
+      <span class="tk">"first_name"</span>: <span class="ts">"AMINA"</span>,
+      <span class="tk">"middle_name"</span>: <span class="ts">"CHIOMA"</span>,
+      <span class="tk">"last_name"</span>: <span class="ts">"BELLO"</span>,
+      <span class="tk">"gender"</span>: <span class="ts">"f"</span>,
+      <span class="tk">"date_of_birth"</span>: <span class="ts">"1985-04-12"</span>,
+      <span class="tk">"phone_number"</span>: <span class="ts">"08098765432"</span>,
+      <span class="tk">"enrollment_bank"</span>: <span class="ts">"Guaranty Trust Bank"</span>,
+      <span class="tk">"enrollment_branch"</span>: <span class="ts">"Maitama"</span>
+    }
+  ]
 }</code></pre></div>
             <div data-pane hidden><div class="statusline"><span class="sc cl">404 Not Found</span><span style="color:#8a8aa0">RECORD_NOT_FOUND</span></div><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">false</span>,
@@ -680,9 +689,9 @@ else:
 
     <section id="get">
       <h2>Get a verification</h2>
-      <p class="m">Retrieve a previously performed lookup by its id.</p>
-      <div class="endpoint-line"><span class="verb get">GET</span><span class="path">/api/v1/kyc/{id}</span></div>
-      <p class="m" style="font-size:14px">Returns the stored record for any lookup, including its <code>status</code>, <code>lookupType</code> and <code>data</code>.</p>
+      <p class="m">Retrieve a previously performed lookup by its <code>reference</code>.</p>
+      <div class="endpoint-line"><span class="verb get">GET</span><span class="path">/api/v1/kyc/{reference}</span></div>
+      <p class="m" style="font-size:14px">Returns the stored record for any lookup, including its <code>reference</code>, <code>status</code>, <code>lookupType</code> and <code>data</code>. The same <code>reference</code> is on the check's wallet charge.</p>
     </section>
 
     <section id="tin">
@@ -710,13 +719,24 @@ else:
             <div data-pane><div class="statusline"><span class="sc ok">200 OK</span></div><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">true</span>,
   <span class="tk">"message"</span>: <span class="ts">"TIN lookup completed successfully"</span>,
-  <span class="tk">"data"</span>: {
-    <span class="tk">"tin"</span>: <span class="ts">"12345678-0001"</span>,
-    <span class="tk">"taxpayer_name"</span>: <span class="ts">"ACME CORPORATION LIMITED"</span>,
-    <span class="tk">"cac_reg_number"</span>: <span class="ts">"RC123456"</span>,
-    <span class="tk">"phone"</span>: <span class="ts">"08012345678"</span>,
-    <span class="tk">"email"</span>: <span class="ts">"info@acme.ng"</span>
-  }
+  <span class="tk">"data"</span>: [
+    {
+      <span class="tk">"reference"</span>: <span class="ts">"01JDZ8Q4N6V2K7M3R5T9W1X3Y5"</span>,
+      <span class="tk">"tin"</span>: <span class="ts">"12345678-0001"</span>,
+      <span class="tk">"message"</span>: <span class="ts">"TIN lookup completed successfully"</span>,
+      <span class="tk">"cached"</span>: <span class="tbo">false</span>,
+      <span class="tk">"data"</span>: {
+        <span class="tk">"taxpayer_name"</span>: <span class="ts">"ACME CORPORATION LIMITED"</span>,
+        <span class="tk">"tin_type"</span>: <span class="ts">"CORPORATE"</span>,
+        <span class="tk">"firstin"</span>: <span class="ts">"12345678-0001"</span>,
+        <span class="tk">"jittin"</span>: <span class="ts">""</span>,
+        <span class="tk">"cac_reg_number"</span>: <span class="ts">"123456"</span>,
+        <span class="tk">"tax_office"</span>: <span class="ts">"LAGOS ISLAND"</span>,
+        <span class="tk">"phone_number"</span>: <span class="ts">"08012345678"</span>,
+        <span class="tk">"email"</span>: <span class="ts">"info@acme.ng"</span>
+      }
+    }
+  ]
 }</code></pre></div>
             <div data-pane hidden><div class="statusline"><span class="sc cl">404 Not Found</span></div><pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">false</span>,
@@ -796,13 +816,23 @@ else:
             <div class="panel-h"><span class="ptitle">200 OK</span><button class="copy" data-c>Copy</button></div>
             <pre><code>{
   <span class="tk">"success"</span>: <span class="tbo">true</span>,
-  <span class="tk">"message"</span>: <span class="ts">"CAC search completed"</span>,
+  <span class="tk">"message"</span>: <span class="ts">"CAC search completed successfully"</span>,
   <span class="tk">"data"</span>: [
     {
-      <span class="tk">"approved_name"</span>: <span class="ts">"ACME CORPORATION LIMITED"</span>,
-      <span class="tk">"rc_number"</span>: <span class="ts">"RC123456"</span>,
-      <span class="tk">"registration_date"</span>: <span class="ts">"2015-03-12"</span>,
-      <span class="tk">"status"</span>: <span class="ts">"ACTIVE"</span>
+      <span class="tk">"reference"</span>: <span class="ts">"01JDZ8Q4N6V2K7M3R5T9W1X3Y5"</span>,
+      <span class="tk">"lookupId"</span>: <span class="ts">"01JDZ8Q4N6V2K7M3R5T9W1X3Y5"</span>,
+      <span class="tk">"searchQuery"</span>: <span class="ts">"ACME CORPORATION"</span>,
+      <span class="tk">"lookupType"</span>: <span class="ts">"search"</span>,
+      <span class="tk">"message"</span>: <span class="ts">"CAC search completed successfully"</span>,
+      <span class="tk">"cached"</span>: <span class="tbo">false</span>,
+      <span class="tk">"data"</span>: [
+        {
+          <span class="tk">"approved_name"</span>: <span class="ts">"ACME CORPORATION LIMITED"</span>,
+          <span class="tk">"rc_number"</span>: <span class="ts">"RC123456"</span>,
+          <span class="tk">"registration_date"</span>: <span class="ts">"2015-03-12"</span>,
+          <span class="tk">"status"</span>: <span class="ts">"ACTIVE"</span>
+        }
+      ]
     }
   ]
 }</code></pre>
@@ -1131,6 +1161,7 @@ static boolean verify(String rawBody, String header, String secret) throws Excep
 <div class="tscroll"><table><tr><th>Request</th><th>Action</th><th>Notes</th></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets</td><td><span class="ty">balance</span></td><td>Your wallet and current balance.</td></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets/pricing</td><td><span class="ty">pricing</span></td><td>The price of each service for your organisation.</td></tr><tr><td><span class="verb get">GET</span> /api/v1/wallets/transactions</td><td><span class="ty">history</span></td><td>Charges, top-ups and refunds. Each carries a <code>status</code>: successful, pending or failed.</td></tr></table></div>
       <h3 style="margin-top:20px">What gets charged</h3>
       <p class="m" style="font-size:14px">Successful lookups are charged at your price. A failed NIN check is charged only when the NIN itself was rejected (not found or invalid); a provider outage is never charged. NIN slip lookups use the slip price. Starting a face verification charges the NIN lookup. Ask <code>/wallets/pricing</code> for the amounts that apply to you.</p>
+      <p class="m" style="font-size:14px">Each charge for a check ends with <code>· Ref: &lt;reference&gt;</code>, the <code>reference</code> the check returned, and keeps it in the transaction's <code>meta.reference</code>, so every charge can be matched to its check.</p>
     </section>
 
     <section id="bulk">
