@@ -189,6 +189,7 @@
       <div class="grp-h">Identity</div>
       <a href="#nin"><span class="verb post">POST</span> Verify NIN</a>
       <a href="#nin-slip"><span class="verb post">POST</span> NIN slip</a>
+      <a href="#nin-tin"><span class="verb post">POST</span> NIN to TIN</a>
       <a href="#bvn"><span class="verb post">POST</span> Verify BVN</a>
       <a href="#tin"><span class="verb post">POST</span> Verify TIN</a>
       <a href="#account"><span class="verb post">POST</span> Verify account</a>
@@ -345,7 +346,7 @@ System.out.println(response.body());</code></pre></div></div>
       <div class="cols">
         <div>
           <h3>Sandbox behaviour</h3>
-          <p class="m" style="font-size:14px">With a <code>sandbox_…</code> key, the NIN endpoints (<code>/kyc/nin</code>, <code>/kyc/nin-full</code>, <code>/kyc/nin-slip</code>) return a fixed, made-up person. They call no real source, charge nothing and return a placeholder photo. The response carries the header <code>Triimo-Environment: sandbox</code>.</p>
+          <p class="m" style="font-size:14px">With a <code>sandbox_…</code> key, the NIN endpoints (<code>/kyc/nin</code>, <code>/kyc/nin-full</code>, <code>/kyc/nin-slip</code>) return a fixed, made-up person, and <a href="#nin-tin"><code>/kyc/nin-tin</code></a> returns a made-up tax record (TIN <code>9000000001</code>). They call no real source, charge nothing and return a placeholder photo. The response carries the header <code>Triimo-Environment: sandbox</code>.</p>
           <p class="m" style="font-size:14px">Use these test numbers to trigger errors:</p>
 <div class="tscroll"><table><tr><th>NIN</th><th>Type</th><th>Result</th></tr><tr><td><code>any 11 digits</code></td><td><span class="ty">string</span></td><td>Returns the made-up person.</td></tr><tr><td><code>ending in <code>404</code></code></td><td><span class="ty">string</span></td><td><code>404 RECORD_NOT_FOUND</code></td></tr><tr><td><code>ending in <code>503</code></code></td><td><span class="ty">string</span></td><td><code>503 PROVIDER_UNAVAILABLE</code> (retryable)</td></tr><tr><td><code>not 11 digits</code></td><td><span class="ty">string</span></td><td><code>400 INVALID_INPUT</code></td></tr></table></div><div class="note"><span class="ic">!</span><p>Other endpoints (BVN, TIN, accounts, CAC, face verification, messaging) are not simulated yet. Use them only with a live key and a funded wallet.</p></div>
         </div>
@@ -544,6 +545,74 @@ open(&quot;nin-slip.png&quot;, &quot;wb&quot;).write(base64.b64decode(slip.split
     }
   ]
 }</code></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="nin-tin">
+      <h2>NIN to TIN</h2>
+      <p class="m"><strong>Find the tax ID (TIN) registered to a person's NIN.</strong> Send a NIN and get back the TIN, with the name, date of birth and tax residency on the tax record. It has its own price and its own record type (<code>lookupType: "nin_tin"</code>). You are charged only when a TIN is found: a NIN without one returns <code>404 RECORD_NOT_FOUND</code> and costs nothing.</p>
+<div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/kyc/nin-tin</span></div>      <div class="cols">
+        <div>
+          <h3>Body parameters</h3>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>nin</code> <span class="req">required</span></td><td><span class="ty">string</span></td><td>The 11-digit NIN.</td></tr></table></div>
+          <h3>Returns</h3>
+<div class="tscroll"><table><tr><th>Field</th><th>Type</th><th>Description</th></tr><tr><td><code>reference</code></td><td><span class="ty">string</span></td><td>The reference of this check. It is also on the wallet charge; use it with <a href="#get"><code>GET /kyc/{id}</code></a>.</td></tr><tr><td><code>nin</code></td><td><span class="ty">string</span></td><td>The NIN you sent.</td></tr><tr><td><code>data.tax_id</code></td><td><span class="ty">string</span></td><td>The TIN registered to the NIN.</td></tr><tr><td><code>data.tax_residency</code></td><td><span class="ty">string</span></td><td>The state where the person is registered for tax.</td></tr><tr><td><code>data.first_name</code>, <code>data.last_name</code></td><td><span class="ty">string</span></td><td>The name on the tax record.</td></tr><tr><td><code>data.date_of_birth</code></td><td><span class="ty">string</span></td><td>Date of birth, <code>DD-MM-YYYY</code>.</td></tr><tr><td><code>data.reference</code></td><td><span class="ty">string</span></td><td>The source's own reference for the record.</td></tr></table></div>
+        </div>
+        <div class="code">
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>cURL</button><button class="tab" data-tab>Node.js</button><button class="tab" data-tab>PHP</button><button class="tab" data-tab>Python</button></div><button class="copy" data-c>Copy</button></div><div data-pane><pre><code>curl -X POST https://api.triimo.com/api/v1/kyc/nin-tin \
+  -H &quot;x-api-key: live_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;nin&quot;: &quot;12345678901&quot; }&#x27;</code></pre></div><div data-pane hidden><pre><code>const res = await fetch(&quot;https://api.triimo.com/api/v1/kyc/nin-tin&quot;, {
+  method: &quot;POST&quot;,
+  headers: { &quot;x-api-key&quot;: process.env.TRIIMO_KEY, &quot;Content-Type&quot;: &quot;application/json&quot; },
+  body: JSON.stringify({ nin: &quot;12345678901&quot; }),
+});
+const body = await res.json();
+if (res.status === 404) console.log(&quot;No TIN is registered to this NIN&quot;);
+else console.log(body.data.data.tax_id);</code></pre></div><div data-pane hidden><pre><code>&lt;?php
+$ch = curl_init(&quot;https://api.triimo.com/api/v1/kyc/nin-tin&quot;);
+curl_setopt_array($ch, [
+  CURLOPT_POST =&gt; true,
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_HTTPHEADER =&gt; [&quot;x-api-key: &quot; . getenv(&quot;TRIIMO_KEY&quot;), &quot;Content-Type: application/json&quot;],
+  CURLOPT_POSTFIELDS =&gt; json_encode([&quot;nin&quot; =&gt; &quot;12345678901&quot;]),
+]);
+$body = json_decode(curl_exec($ch), true);
+echo $body[&quot;data&quot;][&quot;data&quot;][&quot;tax_id&quot;] ?? &quot;No TIN found&quot;;</code></pre></div><div data-pane hidden><pre><code>import os, requests
+
+res = requests.post(
+    &quot;https://api.triimo.com/api/v1/kyc/nin-tin&quot;,
+    headers={&quot;x-api-key&quot;: os.environ[&quot;TRIIMO_KEY&quot;]},
+    json={&quot;nin&quot;: &quot;12345678901&quot;},
+)
+if res.status_code == 404:
+    print(&quot;No TIN is registered to this NIN&quot;)
+else:
+    print(res.json()[&quot;data&quot;][&quot;data&quot;][&quot;tax_id&quot;])</code></pre></div></div>
+<div class="panel"><div class="panel-h"><div class="tabs"><button class="tab on" data-tab>200</button><button class="tab" data-tab>404</button></div><button class="copy" data-c>Copy</button></div><div data-pane><div class="statusline"><span class="sc ok">200 OK</span><span style="color:#8a8aa0">TIN found</span></div><pre><code>{
+  <span class="tk">"success"</span>: <span class="tbo">true</span>,
+  <span class="tk">"message"</span>: <span class="ts">"Tax ID found"</span>,
+  <span class="tk">"data"</span>: {
+    <span class="tk">"reference"</span>: <span class="ts">"01KC4X7N2M8Q5R9T3V6W1Y0ZAB"</span>,
+    <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
+    <span class="tk">"message"</span>: <span class="ts">"Tax ID found"</span>,
+    <span class="tk">"data"</span>: {
+      <span class="tk">"nin"</span>: <span class="ts">"12345678901"</span>,
+      <span class="tk">"reference"</span>: <span class="ts">"QTTEQONLZ7"</span>,
+      <span class="tk">"first_name"</span>: <span class="ts">"ADAEZE"</span>,
+      <span class="tk">"last_name"</span>: <span class="ts">"OKONKWO"</span>,
+      <span class="tk">"date_of_birth"</span>: <span class="ts">"17-05-1990"</span>,
+      <span class="tk">"tax_id"</span>: <span class="ts">"9111111111"</span>,
+      <span class="tk">"tax_residency"</span>: <span class="ts">"LAGOS"</span>
+    }
+  }
+}</code></pre></div><div data-pane hidden><div class="statusline"><span class="sc cl">404 Not Found</span><span style="color:#8a8aa0">RECORD_NOT_FOUND</span></div><pre><code>{
+  <span class="tk">"success"</span>: <span class="tbo">false</span>,
+  <span class="tk">"message"</span>: <span class="ts">"No record was found for the details provided."</span>,
+  <span class="tk">"errorCode"</span>: <span class="ts">"RECORD_NOT_FOUND"</span>,
+  <span class="tk">"error"</span>: { <span class="tk">"code"</span>: <span class="ts">"RECORD_NOT_FOUND"</span>, <span class="tk">"retryable"</span>: <span class="tbo">false</span> }
+}</code></pre></div></div>
         </div>
       </div>
     </section>
