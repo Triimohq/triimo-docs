@@ -253,7 +253,7 @@
       <ol class="steps">
         <li><strong>Create an account</strong> at <a href="https://app.triimo.com">app.triimo.com</a> and verify your email and business.</li>
         <li><strong>Create an API key.</strong> In the dashboard open the integrations page. You get a <code>sandbox_…</code> key and a <code>live_…</code> key. Keep both private.</li>
-        <li><strong>Make your first sandbox request</strong> (right). Sandbox NIN requests cost nothing and return a made-up person.</li>
+        <li><strong>Make your first sandbox request</strong> (right). Sandbox NIN and NIN to TIN requests cost nothing and return made-up data.</li>
         <li><strong>Read the response.</strong> Every call returns <code>success</code> and <code>message</code>, plus <code>data</code> on success. A failure also carries <code>error.code</code> and <code>error.retryable</code>.</li>
         <li><strong>Fund your wallet.</strong> Live requests are charged from your prepaid wallet. Top up in the dashboard with Paystack.</li>
         <li><strong>Go live.</strong> Switch your integration to live mode, use the <code>live_…</code> key and the production base URL. Nothing else changes.</li>
@@ -317,7 +317,7 @@ System.out.println(response.body());</code></pre></div></div>
             <tr><td><code>x-api-key</code> <span class="req">required</span></td><td><span class="ty">live_… or sandbox_…</span></td></tr>
             <tr><td><code>Content-Type</code></td><td><span class="ty">application/json</span></td></tr>
           </table></div>
-          <div class="note"><span class="ic">!</span><p>Use a <code>sandbox_…</code> key to test the NIN endpoints without charge (see <a href="#sandbox">Sandbox &amp; production</a>). A <code>live_…</code> key calls the real sources and is billed.</p></div>
+          <div class="note"><span class="ic">!</span><p>Use a <code>sandbox_…</code> key to test the NIN and NIN to TIN endpoints without charge (see <a href="#sandbox">Sandbox &amp; production</a>). A <code>live_…</code> key calls the real sources and is billed.</p></div>
         </div>
         <div class="code">
           <div class="panel">
@@ -346,9 +346,9 @@ System.out.println(response.body());</code></pre></div></div>
       <div class="cols">
         <div>
           <h3>Sandbox behaviour</h3>
-          <p class="m" style="font-size:14px">With a <code>sandbox_…</code> key, the NIN endpoints (<code>/kyc/nin</code>, <code>/kyc/nin-full</code>, <code>/kyc/nin-slip</code>) return a fixed, made-up person, and <a href="#nin-tin"><code>/kyc/nin-tin</code></a> returns a made-up tax record (TIN <code>9000000001</code>). They call no real source, charge nothing and return a placeholder photo. The response carries the header <code>Triimo-Environment: sandbox</code>.</p>
+          <p class="m" style="font-size:14px">With a <code>sandbox_…</code> key, the NIN endpoints (<code>/kyc/nin</code>, <code>/kyc/nin-full</code>, <code>/kyc/nin-slip</code>) return a fixed, made-up person, and <a href="#nin-tin"><code>/kyc/nin-tin</code></a> returns a made-up tax record (TIN <code>9000000001</code>, tax residency <code>LAGOS</code>). They call no real source and charge nothing; the NIN endpoints return a placeholder photo. The response carries the header <code>Triimo-Environment: sandbox</code>.</p>
           <p class="m" style="font-size:14px">Use these test numbers to trigger errors:</p>
-<div class="tscroll"><table><tr><th>NIN</th><th>Type</th><th>Result</th></tr><tr><td><code>any 11 digits</code></td><td><span class="ty">string</span></td><td>Returns the made-up person.</td></tr><tr><td><code>ending in <code>404</code></code></td><td><span class="ty">string</span></td><td><code>404 RECORD_NOT_FOUND</code></td></tr><tr><td><code>ending in <code>503</code></code></td><td><span class="ty">string</span></td><td><code>503 PROVIDER_UNAVAILABLE</code> (retryable)</td></tr><tr><td><code>not 11 digits</code></td><td><span class="ty">string</span></td><td><code>400 INVALID_INPUT</code></td></tr></table></div><div class="note"><span class="ic">!</span><p>Other endpoints (BVN, TIN, accounts, CAC, face verification, messaging) are not simulated yet. Use them only with a live key and a funded wallet.</p></div>
+<div class="tscroll"><table><tr><th>NIN</th><th>Type</th><th>Result</th></tr><tr><td><code>any 11 digits</code></td><td><span class="ty">string</span></td><td>Returns the made-up person. On <code>/kyc/nin-tin</code>, the made-up tax record.</td></tr><tr><td><code>ending in <code>404</code></code></td><td><span class="ty">string</span></td><td><code>404 RECORD_NOT_FOUND</code>. On <code>/kyc/nin-tin</code>: no TIN is registered to the NIN (not charged when live).</td></tr><tr><td><code>ending in <code>503</code></code></td><td><span class="ty">string</span></td><td><code>503 PROVIDER_UNAVAILABLE</code> (retryable)</td></tr><tr><td><code>not 11 digits</code></td><td><span class="ty">string</span></td><td><code>400 INVALID_INPUT</code></td></tr></table></div><div class="note"><span class="ic">!</span><p>Other endpoints (BVN, Verify TIN, accounts, CAC, face verification, messaging) are not simulated yet. Use them only with a live key and a funded wallet.</p></div>
         </div>
         <div class="code">
 <div class="panel"><div class="panel-h"><span class="ptitle">Sandbox request</span><button class="copy" data-c>Copy</button></div><pre><code>curl -X POST https://sandbox.triimo.com/api/v1/kyc/nin \
@@ -357,6 +357,15 @@ System.out.println(response.body());</code></pre></div></div>
   -d &#x27;{ &quot;nin&quot;: &quot;12345678404&quot; }&#x27;
 
 # 404 RECORD_NOT_FOUND</code></pre></div>
+<div class="panel"><div class="panel-h"><span class="ptitle">Sandbox NIN to TIN</span><button class="copy" data-c>Copy</button></div><pre><code>curl -X POST https://sandbox.triimo.com/api/v1/kyc/nin-tin \
+  -H &quot;x-api-key: sandbox_xxxxxxxxxxxxxxxx&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{ &quot;nin&quot;: &quot;12345678901&quot; }&#x27;
+
+# 200 OK
+# &quot;data&quot;: { &quot;reference&quot;: &quot;SANDBOX-…&quot;, &quot;nin&quot;: &quot;12345678901&quot;,
+#   &quot;data&quot;: { &quot;tax_id&quot;: &quot;9000000001&quot;, &quot;tax_residency&quot;: &quot;LAGOS&quot;,
+#             &quot;first_name&quot;: &quot;CHINWE&quot;, &quot;last_name&quot;: &quot;OKAFOR&quot;, … } }</code></pre></div>
         </div>
       </div>
     </section>
@@ -552,6 +561,7 @@ open(&quot;nin-slip.png&quot;, &quot;wb&quot;).write(base64.b64decode(slip.split
     <section id="nin-tin">
       <h2>NIN to TIN</h2>
       <p class="m"><strong>Find the tax ID (TIN) registered to a person's NIN.</strong> Send a NIN and get back the TIN, with the name, date of birth and tax residency on the tax record. It has its own price and its own record type (<code>lookupType: "nin_tin"</code>). You are charged only when a TIN is found: a NIN without one returns <code>404 RECORD_NOT_FOUND</code> and costs nothing.</p>
+      <p class="m" style="font-size:14px">To test without charge, call <code>https://sandbox.triimo.com/api/v1/kyc/nin-tin</code> with a <code>sandbox_…</code> key. Any 11-digit NIN returns a made-up tax record (TIN <code>9000000001</code>); a NIN ending in <code>404</code> returns <code>404 RECORD_NOT_FOUND</code> and one ending in <code>503</code> returns <code>503 PROVIDER_UNAVAILABLE</code>. See <a href="#sandbox">Sandbox &amp; production</a>.</p>
 <div class="endpoint-line"><span class="verb post">POST</span><span class="path">/api/v1/kyc/nin-tin</span></div>      <div class="cols">
         <div>
           <h3>Body parameters</h3>
